@@ -45,7 +45,7 @@
       100% { background-position: 0 64px; }
     }
 
-    /* 頂部標題與帳號列 */
+    /* 頂部標題 */
     header { text-align: center; margin-bottom: 18px; z-index: 1; }
     .badge {
       display: inline-block; font-size: 12px; font-weight: bold; color: #00ffff;
@@ -55,22 +55,40 @@
     header h1 { font-size: 32px; text-shadow: 0 0 18px rgba(0, 255, 255, 0.55); margin-bottom: 4px; }
     header p { font-size: 13px; color: #94a3b8; }
 
-    /* 雲端帳號中心條 */
+    /* 雲端帳號中心 + 等級 XP 條 */
     .account-bar {
       width: 100%; max-width: 780px; z-index: 2;
       background: rgba(18, 22, 36, 0.88); backdrop-filter: blur(8px);
       border: 1px solid rgba(0, 255, 255, 0.32); border-radius: 14px;
-      padding: 12px 18px; margin-bottom: 22px;
+      padding: 14px 18px; margin-bottom: 22px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .account-top {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .account-status { font-size: 13px; color: #cbd5e1; display: flex; align-items: center; gap: 8px; }
+    .account-status { font-size: 13px; color: #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .account-status b { color: #00e676; font-size: 15px; }
-    .acc-btns { display: flex; gap: 8px; }
+    .level-pill {
+      background: linear-gradient(90deg, #ff9f43, #ffeb3b); color: #070a14;
+      font-size: 11px; font-weight: bold; padding: 2px 9px; border-radius: 999px;
+    }
+    .title-tag {
+      background: rgba(165, 94, 234, 0.25); border: 1px solid #a55eea;
+      color: #d8b4fe; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    }
+    .acc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .acc-btn {
-      padding: 7px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: bold; cursor: pointer;
+      padding: 7px 13px; border-radius: 8px; border: none; font-size: 12px; font-weight: bold; cursor: pointer;
     }
     .acc-btn.primary { background: #00d2ff; color: #070a14; }
+    .acc-btn.secondary { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.22); }
     .acc-btn.danger { background: rgba(255, 82, 82, 0.25); color: #ff7979; border: 1px solid #ff5252; }
+
+    /* XP 進度條 */
+    .xp-wrap { display: none; width: 100%; }
+    .xp-meta { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+    .xp-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00d2ff, #00e676); transition: width 0.35s ease; }
 
     /* 雙遊戲卡片網格 + 掃光動畫 */
     .hub-grid {
@@ -118,6 +136,9 @@
       border: 1px dashed rgba(0, 230, 118, 0.35); border-radius: 8px;
       padding: 7px 10px; margin-bottom: 14px; display: none; text-align: left; line-height: 1.6;
     }
+    .card.gun .cloud-stats {
+      color: #fca5a5; background: rgba(255, 82, 82, 0.08); border-color: rgba(255, 82, 82, 0.35);
+    }
 
     .btn-play {
       display: block; width: 100%; padding: 13px 16px; font-size: 16px; font-weight: bold;
@@ -135,6 +156,16 @@
     }
     .btn-copy:hover { background: rgba(255, 255, 255, 0.14); }
     .url-text { margin-top: 10px; font-size: 11px; color: #64748b; word-break: break-all; }
+
+    /* 更新日誌區塊 */
+    .patch-notes {
+      width: 100%; max-width: 780px; margin-top: 22px; z-index: 1;
+      background: rgba(15, 20, 34, 0.85); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px; padding: 14px 18px;
+    }
+    .patch-notes h3 { font-size: 14px; color: #ffeb3b; margin-bottom: 8px; }
+    .patch-list { list-style: none; font-size: 12px; color: #cbd5e1; line-height: 1.75; }
+    .patch-list b { color: #00ffff; margin-right: 6px; }
 
     /* 帳號登入 Modal */
     #authModal {
@@ -163,16 +194,26 @@
   <header>
     <div class="badge">GAME HUB · 雲端帳號總站</div>
     <h1>🎮 線上連線遊戲大廳</h1>
-    <p>登入帳號即可跨裝置同步賽車紀錄、成就與塗裝</p>
+    <p>登入帳號即可跨裝置同步等級、賽車紀錄與槍戰戰績</p>
   </header>
 
   <div class="account-bar">
-    <div class="account-status" id="accountStatus">
-      <span>👤 尚未登入（使用本機訪客模式）</span>
+    <div class="account-top">
+      <div class="account-status" id="accountStatus">
+        <span>👤 尚未登入（使用本機訪客模式）</span>
+      </div>
+      <div class="acc-btns">
+        <button class="acc-btn secondary" id="copyProfileBtn" type="button" style="display:none;">📋 複製名片</button>
+        <button class="acc-btn primary" id="openAuthBtn" type="button">登入 / 註冊帳號</button>
+        <button class="acc-btn danger" id="logoutBtn" type="button" style="display:none;">登出</button>
+      </div>
     </div>
-    <div class="acc-btns">
-      <button class="acc-btn primary" id="openAuthBtn" type="button">登入 / 註冊帳號</button>
-      <button class="acc-btn danger" id="logoutBtn" type="button" style="display:none;">登出</button>
+    <div class="xp-wrap" id="xpWrap">
+      <div class="xp-meta">
+        <span id="xpText">Lv.1 · 0 / 100 XP</span>
+        <span id="xpTotalText">總經驗值：0 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
     </div>
   </div>
 
@@ -211,6 +252,7 @@
           快節奏線上射擊對戰，揪朋友開房連線，<br>
           比拼反應速度與準度。
         </p>
+        <div class="cloud-stats" id="gunCloudStats"></div>
         <div class="info-box">
           <b>特色：</b>即開即戰、支援電腦與好友連線<br>
           <b>玩法：</b>點擊下方按鈕直接進入對戰房間<br>
@@ -228,6 +270,15 @@
       </div>
     </section>
   </main>
+
+  <section class="patch-notes">
+    <h3>📢 最新更新日誌 (Patch Notes)</h3>
+    <ul class="patch-list">
+      <li><b>[總站 v2.0]</b> 新增統一 Player Level &amp; XP 等級系統、一鍵複製個人戰績名片、雙遊戲雲端數據看板。</li>
+      <li><b>[槍戰連動]</b> 新增 Firebase 雲端戰績接口，可將擊殺數與勝場數同步回總站。</li>
+      <li><b>[賽車 v3.2]</b> 修復沙漠地圖急彎破洞漏洞，加入甩尾變色集氣彈射、動態速度線與多人快捷聊天語。</li>
+    </ul>
+  </section>
 
   <!-- 帳號登入/註冊視窗 -->
   <div id="authModal">
@@ -249,55 +300,107 @@
     const DRIFT_BASE = 'https://ray1497.github.io/Drift/';
     const GUN_BASE = 'https://ray1497.github.io/gun-game/';
 
-    // 簡易 SHA-256 密碼雜湊（不存明碼）
     async function hashPass(str) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gamehub_' + str));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
-
     function cleanUser(u) { return u.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''); }
 
+    function getTitleByLevel(lv) {
+      if (lv >= 20) return '傳奇大師';
+      if (lv >= 10) return '全能王牌';
+      if (lv >= 5) return '霓虹老手';
+      return '初出茅廬';
+    }
+
     let currentUser = localStorage.getItem('hub_user') || '';
+    let lastCloudData = null;
 
     function updateLinksAndUI(cloudData = null) {
+      lastCloudData = cloudData;
       const statusEl = document.getElementById('accountStatus');
       const openBtn = document.getElementById('openAuthBtn');
       const logoutBtn = document.getElementById('logoutBtn');
+      const copyProfileBtn = document.getElementById('copyProfileBtn');
+      const xpWrap = document.getElementById('xpWrap');
       const driftLink = document.getElementById('driftLink');
       const gunLink = document.getElementById('gunLink');
-      const statsEl = document.getElementById('driftCloudStats');
+      const driftStats = document.getElementById('driftCloudStats');
+      const gunStats = document.getElementById('gunCloudStats');
 
       if (currentUser) {
-        statusEl.innerHTML = `<span>🟢 已登入：<b>${currentUser}</b>（雲端同步已啟用）</span>`;
+        const d = cloudData?.drift || {};
+        const g = cloudData?.gun || {};
+        const totalXp = Number(cloudData?.xp || 0) + (d.achievements ? Object.keys(d.achievements).length * 40 : 0) + (Number(g.kills || 0) * 5) + (Number(g.wins || 0) * 30);
+        const lv = Math.floor(totalXp / 100) + 1;
+        const curXp = totalXp % 100;
+        const title = getTitleByLevel(lv);
+
+        statusEl.innerHTML = `<span>🟢 <b>${currentUser}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>`;
         openBtn.style.display = 'none';
         logoutBtn.style.display = 'inline-block';
+        copyProfileBtn.style.display = 'inline-block';
+        xpWrap.style.display = 'block';
+        document.getElementById('xpText').textContent = `Lv.${lv} · ${curXp} / 100 XP`;
+        document.getElementById('xpTotalText').textContent = `總經驗值：${totalXp} XP`;
+        document.getElementById('xpFill').style.width = `${curXp}%`;
+
         driftLink.href = `${DRIFT_BASE}?user=${encodeURIComponent(currentUser)}`;
         gunLink.href = `${GUN_BASE}?user=${encodeURIComponent(currentUser)}`;
-        statsEl.style.display = 'block';
-        const d = cloudData?.drift || {};
+
         const achCount = d.achievements ? Object.keys(d.achievements).length : 0;
         const bestMap = d.bestTimes ? Object.entries(d.bestTimes).map(([k, v]) => `${k}: ${Number(v).toFixed(1)}s`).join(' / ') : '尚無紀錄';
-        statsEl.innerHTML = `☁ <b>雲端存檔</b><br>🎖 已解鎖成就：${achCount} 個<br>⏱ 最佳紀錄：${bestMap}`;
+        driftStats.style.display = 'block';
+        driftStats.innerHTML = `☁ <b>賽車雲端戰績</b><br>🎖 已解鎖成就：${achCount} 個<br>⏱ 最佳紀錄：${bestMap}`;
+
+        gunStats.style.display = 'block';
+        gunStats.innerHTML = `☁ <b>槍戰雲端戰績</b><br>💀 累計擊殺：${g.kills || 0} 🏆 勝場：${g.wins || 0}<br>🎮 總場次：${g.matches || 0}`;
       } else {
         statusEl.innerHTML = `<span>👤 尚未登入（使用本機訪客模式）</span>`;
         openBtn.style.display = 'inline-block';
         logoutBtn.style.display = 'none';
+        copyProfileBtn.style.display = 'none';
+        xpWrap.style.display = 'none';
         driftLink.href = DRIFT_BASE;
         gunLink.href = GUN_BASE;
-        statsEl.style.display = 'none';
+        driftStats.style.display = 'none';
+        gunStats.style.display = 'none';
       }
     }
 
     async function loadUserCloud(user) {
       try {
         const res = await fetch(`${FIREBASE_URL}/hub_users/${user}.json`);
-        const data = await res.json();
-        if (data) updateLinksAndUI(data);
-        else updateLinksAndUI(null);
+        updateLinksAndUI(await res.json());
       } catch {
         updateLinksAndUI(null);
       }
     }
+
+    function copyTextSafe(text, btn, okLabel) {
+      const origin = btn.textContent;
+      const done = () => { btn.textContent = okLabel; setTimeout(() => { btn.textContent = origin; }, 1800); };
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try { const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; }
+        catch { document.body.removeChild(ta); return false; }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallback() ? done() : prompt('請手動複製：', text));
+      } else {
+        fallback() ? done() : prompt('請手動複製：', text);
+      }
+    }
+
+    document.getElementById('copyProfileBtn').addEventListener('click', function () {
+      const d = lastCloudData?.drift || {};
+      const g = lastCloudData?.gun || {};
+      const ach = d.achievements ? Object.keys(d.achievements).length : 0;
+      const text = `【Game Hub 玩家名片】\n帳號：${currentUser}\n${document.getElementById('xpText').textContent}\n🏎 賽車成就：${ach} 個\n🔫 槍戰擊殺：${g.kills || 0}｜勝場：${g.wins || 0}\n來一起玩：${window.location.href}`;
+      copyTextSafe(text, this, '✅ 名片已複製！');
+    });
 
     const authModal = document.getElementById('authModal');
     const authMsg = document.getElementById('authMsg');
@@ -314,17 +417,13 @@
         const check = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
         if (check) { authMsg.textContent = '此帳號已被註冊！'; return; }
         const passHash = await hashPass(p);
-        const initData = { passHash, createdAt: Date.now(), drift: { achievements: {}, bestTimes: {} } };
+        const initData = { passHash, xp: 0, createdAt: Date.now(), drift: { achievements: {}, bestTimes: {} }, gun: { kills: 0, wins: 0, matches: 0 } };
         await fetch(`${FIREBASE_URL}/hub_users/${u}.json`, {
           method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(initData)
         });
-        currentUser = u;
-        localStorage.setItem('hub_user', u);
-        authModal.style.display = 'none';
-        updateLinksAndUI(initData);
-      } catch {
-        authMsg.textContent = '連線失敗，請稍後再試';
-      }
+        currentUser = u; localStorage.setItem('hub_user', u);
+        authModal.style.display = 'none'; updateLinksAndUI(initData);
+      } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
     });
 
     document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
@@ -335,41 +434,18 @@
       try {
         const data = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
         if (!data) { authMsg.textContent = '找不到此帳號'; return; }
-        const passHash = await hashPass(p);
-        if (data.passHash !== passHash) { authMsg.textContent = '密碼錯誤'; return; }
-        currentUser = u;
-        localStorage.setItem('hub_user', u);
-        authModal.style.display = 'none';
-        updateLinksAndUI(data);
-      } catch {
-        authMsg.textContent = '連線失敗，請稍後再試';
-      }
+        if (data.passHash !== await hashPass(p)) { authMsg.textContent = '密碼錯誤'; return; }
+        currentUser = u; localStorage.setItem('hub_user', u);
+        authModal.style.display = 'none'; updateLinksAndUI(data);
+      } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      currentUser = '';
-      localStorage.removeItem('hub_user');
-      updateLinksAndUI(null);
+      currentUser = ''; localStorage.removeItem('hub_user'); updateLinksAndUI(null);
     });
 
-    // 相容性複製連結
-    function fallbackCopy(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-      document.body.appendChild(ta); ta.focus(); ta.select();
-      try { const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; }
-      catch { document.body.removeChild(ta); return false; }
-    }
     document.querySelectorAll('.btn-copy').forEach(btn => {
-      const originText = btn.textContent;
-      btn.addEventListener('click', () => {
-        const url = btn.dataset.url;
-        const onSuccess = () => { btn.textContent = '✅ 已複製網址！'; setTimeout(() => { btn.textContent = originText; }, 1800); };
-        const onFail = () => prompt('請直接複製下方網址：', url);
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(url).then(onSuccess).catch(() => fallbackCopy(url) ? onSuccess() : onFail());
-        } else { fallbackCopy(url) ? onSuccess() : onFail(); }
-      });
+      btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
     });
 
     if (currentUser) loadUserCloud(currentUser);
