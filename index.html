@@ -331,6 +331,7 @@
   </div>
 
   <script>
+    const RHYTHM_BASE = 'https://ray1497.github.io/music_game/';
     const FIREBASE_URL = 'https://gun-game-ff6a6-default-rtdb.firebaseio.com';
     const DRIFT_BASE = 'https://ray1497.github.io/Drift/';
     const GUN_BASE = 'https://ray1497.github.io/gun-game/';
@@ -521,10 +522,13 @@
         const valid = Object.entries(invites).filter(([id, inv]) => inv && (now - (inv.at || 0) < 120000));
         inviteToastBox.innerHTML = valid.map(([id, inv]) => {
           const isGun = inv.game === 'gun';
-          const url = (isGun ? GUN_BASE : DRIFT_BASE) + `?user=${encodeURIComponent(currentUser)}&room=${encodeURIComponent(inv.room)}`;
+          const isDrift = inv.game === 'drift';
+          const base = isGun ? GUN_BASE : (isDrift ? DRIFT_BASE : RHYTHM_BASE);
+          const gName = isGun ? '多人槍戰' : (isDrift ? '霓虹漂移賽車' : '霓虹節拍 SEKAI');
+          const url = base + `?user=${encodeURIComponent(currentUser)}&room=${encodeURIComponent(inv.room)}`;
           return `
             <div class="inv-card">
-              <div>🎮 好友 <b>${inv.from}</b> 邀請你加入<br><b>${isGun ? '多人槍戰' : '霓虹漂移賽車'}</b> 房間 <b>#${inv.room}</b></div>
+              <div>🎮 好友 <b>${inv.from}</b> 邀請你加入<br><b>${gName}</b> 房間 <b>#${inv.room}</b></div>
               <div class="inv-actions">
                 <a class="inv-join" href="${url}" onclick="dismissInvite('${id}')">接受並加入</a>
                 <button class="inv-dismiss" onclick="dismissInvite('${id}')">忽略</button>
@@ -554,6 +558,14 @@
       const gunLink = document.getElementById('gunLink');
       const driftStats = document.getElementById('driftCloudStats');
       const gunStats = document.getElementById('gunCloudStats');
+      const rhythmLink = document.getElementById('rhythmLink');
+      const rhythmStats = document.getElementById('rhythmCloudStats');
+      const r = cloudData?.rhythm || {};
+      if (rhythmLink) rhythmLink.href = `${RHYTHM_BASE}?user=${encodeURIComponent(currentUser)}`;
+      if (rhythmStats) {
+      rhythmStats.style.display = 'block';
+      rhythmStats.innerHTML = `☁ <b>音遊雲端戰績</b><br>🎵 遊玩場次：${r.plays || 0} ｜ ✨ FC：${r.fcCount || 0}`;
+    }
 
       if (currentUser) {
         const d = cloudData?.drift || {}, g = cloudData?.gun || {};
