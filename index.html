@@ -20,7 +20,7 @@
       position: relative;
     }
 
-    /* 動態流動霓虹網格背景 (Synthwave Grid) */
+    /* 動態流動霓虹網格背景 */
     .grid-bg {
       position: fixed;
       inset: 0;
@@ -30,10 +30,7 @@
     }
     .grid-floor {
       position: absolute;
-      left: -50%;
-      right: -50%;
-      bottom: -35%;
-      height: 85%;
+      left: -50%; right: -50%; bottom: -35%; height: 85%;
       background-image:
         linear-gradient(to right, rgba(0, 255, 255, 0.22) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255, 46, 99, 0.22) 1px, transparent 1px);
@@ -48,167 +45,155 @@
       100% { background-position: 0 64px; }
     }
 
-    /* 頂部標題 */
-    header {
-      text-align: center;
-      margin-bottom: 28px;
-      z-index: 1;
-    }
+    /* 頂部標題與帳號列 */
+    header { text-align: center; margin-bottom: 18px; z-index: 1; }
     .badge {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: bold;
-      color: #00ffff;
-      background: rgba(0, 255, 255, 0.12);
-      border: 1px solid rgba(0, 255, 255, 0.35);
-      padding: 4px 14px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-      letter-spacing: 1px;
+      display: inline-block; font-size: 12px; font-weight: bold; color: #00ffff;
+      background: rgba(0, 255, 255, 0.12); border: 1px solid rgba(0, 255, 255, 0.35);
+      padding: 4px 14px; border-radius: 999px; margin-bottom: 8px; letter-spacing: 1px;
     }
-    header h1 {
-      font-size: 32px;
-      text-shadow: 0 0 18px rgba(0, 255, 255, 0.55);
-      margin-bottom: 6px;
-    }
-    header p {
-      font-size: 14px;
-      color: #94a3b8;
-    }
+    header h1 { font-size: 32px; text-shadow: 0 0 18px rgba(0, 255, 255, 0.55); margin-bottom: 4px; }
+    header p { font-size: 13px; color: #94a3b8; }
 
-    /* 雙遊戲卡片網格 */
+    /* 雲端帳號中心條 */
+    .account-bar {
+      width: 100%; max-width: 780px; z-index: 2;
+      background: rgba(18, 22, 36, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 255, 255, 0.32); border-radius: 14px;
+      padding: 12px 18px; margin-bottom: 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .account-status { font-size: 13px; color: #cbd5e1; display: flex; align-items: center; gap: 8px; }
+    .account-status b { color: #00e676; font-size: 15px; }
+    .acc-btns { display: flex; gap: 8px; }
+    .acc-btn {
+      padding: 7px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: bold; cursor: pointer;
+    }
+    .acc-btn.primary { background: #00d2ff; color: #070a14; }
+    .acc-btn.danger { background: rgba(255, 82, 82, 0.25); color: #ff7979; border: 1px solid #ff5252; }
+
+    /* 雙遊戲卡片網格 + 掃光動畫 */
     .hub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 22px;
-      width: 100%;
-      max-width: 780px;
-      z-index: 1;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px; width: 100%; max-width: 780px; z-index: 1;
     }
     .card {
-      background: rgba(18, 22, 36, 0.88);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(0, 255, 255, 0.32);
-      border-radius: 18px;
-      padding: 26px 22px;
-      text-align: center;
+      position: relative; overflow: hidden;
+      background: rgba(18, 22, 36, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 255, 255, 0.32); border-radius: 18px;
+      padding: 26px 22px; text-align: center;
       box-shadow: 0 0 32px rgba(0, 255, 255, 0.14);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      display: flex; flex-direction: column; justify-content: space-between;
       transition: transform 0.2s, box-shadow 0.2s;
     }
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 10px 36px rgba(0, 255, 255, 0.28);
+    .card::after {
+      content: ""; position: absolute; top: -50%; left: -75%;
+      width: 45%; height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(0,255,255,0.12), transparent);
+      transform: rotate(25deg); animation: cardShine 6s ease-in-out infinite;
+      pointer-events: none;
     }
-    .card.gun {
-      border-color: rgba(255, 82, 82, 0.4);
-      box-shadow: 0 0 32px rgba(255, 82, 82, 0.14);
+    .card.gun::after { background: linear-gradient(90deg, transparent, rgba(255,82,82,0.12), transparent); animation-delay: 2.5s; }
+    @keyframes cardShine {
+      0%, 70% { left: -75%; }
+      100% { left: 140%; }
     }
-    .card.gun:hover {
-      box-shadow: 0 10px 36px rgba(255, 82, 82, 0.3);
-    }
-    .card-icon {
-      font-size: 44px;
-      margin-bottom: 10px;
-    }
-    .card h2 {
-      font-size: 23px;
-      margin-bottom: 8px;
-    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 10px 36px rgba(0, 255, 255, 0.28); }
+    .card.gun { border-color: rgba(255, 82, 82, 0.4); box-shadow: 0 0 32px rgba(255, 82, 82, 0.14); }
+    .card.gun:hover { box-shadow: 0 10px 36px rgba(255, 82, 82, 0.3); }
+
+    .card-icon { font-size: 44px; margin-bottom: 10px; }
+    .card h2 { font-size: 23px; margin-bottom: 8px; }
     .card.drift h2 { color: #00ffff; }
     .card.gun h2 { color: #ff6b6b; }
-    .card p.desc {
-      font-size: 13px;
-      color: #cbd5e1;
-      line-height: 1.6;
-      margin-bottom: 16px;
-    }
+    .card p.desc { font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; }
     .info-box {
-      padding: 11px 12px;
-      background: rgba(9, 13, 22, 0.72);
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      text-align: left;
-      font-size: 12px;
-      color: #cbd5e1;
-      line-height: 1.65;
-      margin-bottom: 18px;
+      padding: 11px 12px; background: rgba(9, 13, 22, 0.72); border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08); text-align: left;
+      font-size: 12px; color: #cbd5e1; line-height: 1.65; margin-bottom: 14px;
     }
     .info-box b { color: #ffeb3b; }
+    .cloud-stats {
+      font-size: 12px; color: #00e676; background: rgba(0, 230, 118, 0.08);
+      border: 1px dashed rgba(0, 230, 118, 0.35); border-radius: 8px;
+      padding: 7px 10px; margin-bottom: 14px; display: none; text-align: left; line-height: 1.6;
+    }
 
     .btn-play {
-      display: block;
-      width: 100%;
-      padding: 13px 16px;
-      font-size: 16px;
-      font-weight: bold;
-      text-decoration: none;
-      border-radius: 11px;
-      transition: transform 0.15s, filter 0.15s;
+      display: block; width: 100%; padding: 13px 16px; font-size: 16px; font-weight: bold;
+      text-decoration: none; border-radius: 11px; transition: transform 0.15s, filter 0.15s;
     }
-    .card.drift .btn-play {
-      background: linear-gradient(90deg, #00d2ff, #00e676);
-      color: #070a14;
-      box-shadow: 0 5px 18px rgba(0, 210, 255, 0.32);
-    }
-    .card.gun .btn-play {
-      background: linear-gradient(90deg, #ff5252, #ff9f43);
-      color: #070a14;
-      box-shadow: 0 5px 18px rgba(255, 82, 82, 0.32);
-    }
+    .card.drift .btn-play { background: linear-gradient(90deg, #00d2ff, #00e676); color: #070a14; box-shadow: 0 5px 18px rgba(0, 210, 255, 0.32); }
+    .card.gun .btn-play { background: linear-gradient(90deg, #ff5252, #ff9f43); color: #070a14; box-shadow: 0 5px 18px rgba(255, 82, 82, 0.32); }
     .btn-play:hover { transform: translateY(-2px); filter: brightness(1.08); }
 
     .btn-copy {
-      margin-top: 10px;
-      width: 100%;
-      padding: 9px 14px;
-      background: rgba(255, 255, 255, 0.07);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
+      margin-top: 10px; width: 100%; padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.07); color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9px;
+      font-size: 13px; font-weight: bold; cursor: pointer;
     }
     .btn-copy:hover { background: rgba(255, 255, 255, 0.14); }
+    .url-text { margin-top: 10px; font-size: 11px; color: #64748b; word-break: break-all; }
 
-    .url-text {
-      margin-top: 10px;
-      font-size: 11px;
-      color: #64748b;
-      word-break: break-all;
+    /* 帳號登入 Modal */
+    #authModal {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.78); align-items: center; justify-content: center; padding: 16px;
     }
+    .modal-box {
+      width: 100%; max-width: 340px; background: #141826;
+      border: 1px solid rgba(0, 255, 255, 0.4); border-radius: 16px;
+      padding: 24px 20px; text-align: center;
+      box-shadow: 0 0 30px rgba(0, 255, 255, 0.25);
+    }
+    .modal-box h3 { color: #00ffff; margin-bottom: 14px; font-size: 20px; }
+    .modal-box input {
+      width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18); background: #1e293b; color: #fff; font-size: 14px;
+    }
+    .modal-msg { font-size: 12px; color: #ffeb3b; min-height: 18px; margin: 6px 0; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .modal-actions button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="grid-bg"><div class="grid-floor"></div></div>
 
   <header>
-    <div class="badge">GAME HUB · 專屬遊戲總站</div>
+    <div class="badge">GAME HUB · 雲端帳號總站</div>
     <h1>🎮 線上連線遊戲大廳</h1>
-    <p>免安裝 · 開啟即玩 · 點擊按鈕將開啟新分頁</p>
+    <p>登入帳號即可跨裝置同步賽車紀錄、成就與塗裝</p>
   </header>
 
+  <div class="account-bar">
+    <div class="account-status" id="accountStatus">
+      <span>👤 尚未登入（使用本機訪客模式）</span>
+    </div>
+    <div class="acc-btns">
+      <button class="acc-btn primary" id="openAuthBtn" type="button">登入 / 註冊帳號</button>
+      <button class="acc-btn danger" id="logoutBtn" type="button" style="display:none;">登出</button>
+    </div>
+  </div>
+
   <main class="hub-grid">
-    <!-- 賽車遊戲卡片 -->
     <section class="card drift">
       <div>
         <div class="card-icon">🏎</div>
         <h2>霓虹極速漂移 3D</h2>
         <p class="desc">
-          6 款專屬高畫質超跑、3 大賽道、動態天氣、<br>
-          幽靈車計時賽與 PeerJS 好友連線。
+          6 款專屬超跑、3 大賽道、甩尾變色集氣、<br>
+          動態速度線、幽靈車計時賽與好友連線。
         </p>
+        <div class="cloud-stats" id="driftCloudStats"></div>
         <div class="info-box">
           <b>操作：</b>W/↑ 油門、S/↓ 煞車、A/D 轉向<br>
-          <b>技巧：</b>Shift 甩尾集氣、Space 氮氣噴射<br>
-          <b>視角：</b>C 切換第一人稱、B 往後看
+          <b>技巧：</b>Shift 甩尾集氣彈射、Space 氮氣<br>
+          <b>視角：</b>C 第一人稱、B 往後看
         </div>
       </div>
       <div>
-        <a class="btn-play" href="https://ray1497.github.io/Drift/" target="_blank" rel="noopener noreferrer">
+        <a class="btn-play" id="driftLink" href="https://ray1497.github.io/Drift/" target="_blank" rel="noopener noreferrer">
           🏁 立即進入賽車（新分頁）
         </a>
         <button class="btn-copy" type="button" data-url="https://ray1497.github.io/Drift/">
@@ -218,7 +203,6 @@
       </div>
     </section>
 
-    <!-- 槍戰遊戲卡片 -->
     <section class="card gun">
       <div>
         <div class="card-icon">🔫</div>
@@ -234,7 +218,7 @@
         </div>
       </div>
       <div>
-        <a class="btn-play" href="https://ray1497.github.io/gun-game/" target="_blank" rel="noopener noreferrer">
+        <a class="btn-play" id="gunLink" href="https://ray1497.github.io/gun-game/" target="_blank" rel="noopener noreferrer">
           🎯 立即進入槍戰（新分頁）
         </a>
         <button class="btn-copy" type="button" data-url="https://ray1497.github.io/gun-game/">
@@ -245,48 +229,151 @@
     </section>
   </main>
 
+  <!-- 帳號登入/註冊視窗 -->
+  <div id="authModal">
+    <div class="modal-box">
+      <h3>👤 雲端遊戲帳號</h3>
+      <input id="authUser" placeholder="輸入帳號 (英文/數字, 3-14碼)" maxlength="14" />
+      <input id="authPass" type="password" placeholder="輸入密碼 (4碼以上)" maxlength="24" />
+      <div class="modal-msg" id="authMsg"></div>
+      <div class="modal-actions">
+        <button id="loginSubmitBtn" type="button" style="background:#00d2ff; color:#070a14;">登入</button>
+        <button id="registerSubmitBtn" type="button" style="background:#00e676; color:#070a14;">註冊新帳號</button>
+      </div>
+      <button id="closeAuthBtn" type="button" style="margin-top:10px; background:transparent; color:#94a3b8; border:none; cursor:pointer; font-size:13px;">取消</button>
+    </div>
+  </div>
+
   <script>
-    function fallbackCopy(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        return ok;
-      } catch {
-        document.body.removeChild(ta);
-        return false;
+    const FIREBASE_URL = 'https://gun-game-ff6a6-default-rtdb.firebaseio.com';
+    const DRIFT_BASE = 'https://ray1497.github.io/Drift/';
+    const GUN_BASE = 'https://ray1497.github.io/gun-game/';
+
+    // 簡易 SHA-256 密碼雜湊（不存明碼）
+    async function hashPass(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gamehub_' + str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function cleanUser(u) { return u.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''); }
+
+    let currentUser = localStorage.getItem('hub_user') || '';
+
+    function updateLinksAndUI(cloudData = null) {
+      const statusEl = document.getElementById('accountStatus');
+      const openBtn = document.getElementById('openAuthBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const driftLink = document.getElementById('driftLink');
+      const gunLink = document.getElementById('gunLink');
+      const statsEl = document.getElementById('driftCloudStats');
+
+      if (currentUser) {
+        statusEl.innerHTML = `<span>🟢 已登入：<b>${currentUser}</b>（雲端同步已啟用）</span>`;
+        openBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+        driftLink.href = `${DRIFT_BASE}?user=${encodeURIComponent(currentUser)}`;
+        gunLink.href = `${GUN_BASE}?user=${encodeURIComponent(currentUser)}`;
+        statsEl.style.display = 'block';
+        const d = cloudData?.drift || {};
+        const achCount = d.achievements ? Object.keys(d.achievements).length : 0;
+        const bestMap = d.bestTimes ? Object.entries(d.bestTimes).map(([k, v]) => `${k}: ${Number(v).toFixed(1)}s`).join(' / ') : '尚無紀錄';
+        statsEl.innerHTML = `☁ <b>雲端存檔</b><br>🎖 已解鎖成就：${achCount} 個<br>⏱ 最佳紀錄：${bestMap}`;
+      } else {
+        statusEl.innerHTML = `<span>👤 尚未登入（使用本機訪客模式）</span>`;
+        openBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+        driftLink.href = DRIFT_BASE;
+        gunLink.href = GUN_BASE;
+        statsEl.style.display = 'none';
       }
     }
 
+    async function loadUserCloud(user) {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/hub_users/${user}.json`);
+        const data = await res.json();
+        if (data) updateLinksAndUI(data);
+        else updateLinksAndUI(null);
+      } catch {
+        updateLinksAndUI(null);
+      }
+    }
+
+    const authModal = document.getElementById('authModal');
+    const authMsg = document.getElementById('authMsg');
+    document.getElementById('openAuthBtn').addEventListener('click', () => { authMsg.textContent = ''; authModal.style.display = 'flex'; });
+    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.style.display = 'none');
+
+    document.getElementById('registerSubmitBtn').addEventListener('click', async () => {
+      const u = cleanUser(document.getElementById('authUser').value);
+      const p = document.getElementById('authPass').value;
+      if (u.length < 3) { authMsg.textContent = '帳號需為 3 碼以上英數字'; return; }
+      if (p.length < 4) { authMsg.textContent = '密碼需至少 4 碼'; return; }
+      authMsg.textContent = '註冊中...';
+      try {
+        const check = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
+        if (check) { authMsg.textContent = '此帳號已被註冊！'; return; }
+        const passHash = await hashPass(p);
+        const initData = { passHash, createdAt: Date.now(), drift: { achievements: {}, bestTimes: {} } };
+        await fetch(`${FIREBASE_URL}/hub_users/${u}.json`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(initData)
+        });
+        currentUser = u;
+        localStorage.setItem('hub_user', u);
+        authModal.style.display = 'none';
+        updateLinksAndUI(initData);
+      } catch {
+        authMsg.textContent = '連線失敗，請稍後再試';
+      }
+    });
+
+    document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+      const u = cleanUser(document.getElementById('authUser').value);
+      const p = document.getElementById('authPass').value;
+      if (!u || !p) { authMsg.textContent = '請輸入帳號與密碼'; return; }
+      authMsg.textContent = '驗證中...';
+      try {
+        const data = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
+        if (!data) { authMsg.textContent = '找不到此帳號'; return; }
+        const passHash = await hashPass(p);
+        if (data.passHash !== passHash) { authMsg.textContent = '密碼錯誤'; return; }
+        currentUser = u;
+        localStorage.setItem('hub_user', u);
+        authModal.style.display = 'none';
+        updateLinksAndUI(data);
+      } catch {
+        authMsg.textContent = '連線失敗，請稍後再試';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      currentUser = '';
+      localStorage.removeItem('hub_user');
+      updateLinksAndUI(null);
+    });
+
+    // 相容性複製連結
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; }
+      catch { document.body.removeChild(ta); return false; }
+    }
     document.querySelectorAll('.btn-copy').forEach(btn => {
       const originText = btn.textContent;
       btn.addEventListener('click', () => {
         const url = btn.dataset.url;
-        const onSuccess = () => {
-          btn.textContent = '✅ 已複製網址！';
-          setTimeout(() => { btn.textContent = originText; }, 1800);
-        };
-        const onFail = () => {
-          prompt('瀏覽器限制自動複製，請直接複製下方網址：', url);
-        };
-
+        const onSuccess = () => { btn.textContent = '✅ 已複製網址！'; setTimeout(() => { btn.textContent = originText; }, 1800); };
+        const onFail = () => prompt('請直接複製下方網址：', url);
         if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(url).then(onSuccess).catch(() => {
-            if (fallbackCopy(url)) onSuccess();
-            else onFail();
-          });
-        } else {
-          if (fallbackCopy(url)) onSuccess();
-          else onFail();
-        }
+          navigator.clipboard.writeText(url).then(onSuccess).catch(() => fallbackCopy(url) ? onSuccess() : onFail());
+        } else { fallbackCopy(url) ? onSuccess() : onFail(); }
       });
     });
+
+    if (currentUser) loadUserCloud(currentUser);
+    else updateLinksAndUI(null);
   </script>
 </body>
 </html>
