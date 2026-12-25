@@ -157,6 +157,66 @@
     .btn-copy:hover { background: rgba(255, 255, 255, 0.14); }
     .url-text { margin-top: 10px; font-size: 11px; color: #64748b; word-break: break-all; }
 
+    /* ===== 好友列表系統 ===== */
+    .friends-panel {
+      display: none;
+      width: 100%; max-width: 780px; margin-top: 22px; z-index: 1;
+      background: rgba(15, 20, 34, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 255, 255, 0.35);
+      border-radius: 14px; padding: 18px 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .friends-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .friends-header h3 { color: #00ffff; font-size: 16px; }
+    .friend-add-box { display: flex; gap: 8px; }
+    .friend-add-box input {
+      padding: 7px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.45); color: #fff;
+      font-size: 13px; width: 160px;
+    }
+    .friend-add-box button {
+      padding: 7px 14px; border-radius: 8px; border: none;
+      background: #00d2ff; color: #070a14;
+      font-weight: bold; font-size: 13px; cursor: pointer;
+    }
+    .friend-add-box button:hover { background: #3ae0ff; }
+    #friendMsg {
+      font-size: 12px; margin-bottom: 10px; min-height: 16px; color: #ffeb3b;
+    }
+    .friend-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 10px;
+    }
+    .friend-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      transition: border-color 0.2s;
+    }
+    .friend-card:hover { border-color: rgba(0, 255, 255, 0.45); }
+    .friend-name {
+      font-weight: bold; font-size: 14px; color: #fff;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+    }
+    .status-dot.online { background: #00e676; box-shadow: 0 0 6px #00e676; }
+    .status-dot.offline { background: #64748b; }
+    .friend-meta {
+      font-size: 11px; color: #cbd5e1; margin-top: 5px; line-height: 1.55;
+    }
+    .friend-remove-btn {
+      background: transparent; border: none; color: #ff5252;
+      font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
+    }
+    .friend-remove-btn:hover { background: rgba(255, 82, 82, 0.18); }
+
     /* 更新日誌區塊 */
     .patch-notes {
       width: 100%; max-width: 780px; margin-top: 22px; z-index: 1;
@@ -271,9 +331,25 @@
     </section>
   </main>
 
+  <!-- 好友列表系統 -->
+  <section class="friends-panel" id="friendsPanel">
+    <div class="friends-header">
+      <h3>👥 我的好友列表</h3>
+      <div class="friend-add-box">
+        <input id="addFriendInput" type="text" placeholder="輸入好友帳號..." maxlength="14" />
+        <button id="addFriendBtn" type="button">＋ 加好友</button>
+      </div>
+    </div>
+    <div id="friendMsg"></div>
+    <div class="friend-list" id="friendList">
+      <div style="color:#94a3b8; font-size:13px;">載入中...</div>
+    </div>
+  </section>
+
   <section class="patch-notes">
     <h3>📢 最新更新日誌 (Patch Notes)</h3>
     <ul class="patch-list">
+      <li><b>[總站 v2.1]</b> 新增好友列表系統、即時上線綠燈偵測與好友戰績卡片。</li>
       <li><b>[總站 v2.0]</b> 新增統一 Player Level &amp; XP 等級系統、一鍵複製個人戰績名片、雙遊戲雲端數據看板。</li>
       <li><b>[槍戰連動]</b> 新增 Firebase 雲端戰績接口，可將擊殺數與勝場數同步回總站。</li>
       <li><b>[賽車 v3.2]</b> 修復沙漠地圖急彎破洞漏洞，加入甩尾變色集氣彈射、動態速度線與多人快捷聊天語。</li>
@@ -304,7 +380,7 @@
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gamehub_' + str));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
-    function cleanUser(u) { return u.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''); }
+    function cleanUser(u) { return (u || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, ''); }
 
     function getTitleByLevel(lv) {
       if (lv >= 20) return '傳奇大師';
@@ -313,8 +389,153 @@
       return '初出茅廬';
     }
 
+    function calcUserLevel(data) {
+      const d = data?.drift || {};
+      const g = data?.gun || {};
+      const totalXp = Number(data?.xp || 0)
+        + (d.achievements ? Object.keys(d.achievements).length * 40 : 0)
+        + (Number(g.kills || 0) * 5)
+        + (Number(g.wins || 0) * 30);
+      return { lv: Math.floor(totalXp / 100) + 1, curXp: totalXp % 100, totalXp };
+    }
+
+    function formatLastSeen(ts) {
+      if (!ts) return '尚未上線紀錄';
+      const diffSec = Math.floor((Date.now() - ts) / 1000);
+      if (diffSec < 120) return '目前在線';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分鐘前`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小時前`;
+      return `${Math.floor(diffSec / 86400)} 天前`;
+    }
+
     let currentUser = localStorage.getItem('hub_user') || '';
     let lastCloudData = null;
+
+    // 好友系統元素
+    const friendsPanel = document.getElementById('friendsPanel');
+    const friendListEl = document.getElementById('friendList');
+    const friendMsgEl = document.getElementById('friendMsg');
+    const addFriendInput = document.getElementById('addFriendInput');
+    const addFriendBtn = document.getElementById('addFriendBtn');
+
+    function showFriendMsg(text, color = '#ffeb3b') {
+      friendMsgEl.textContent = text;
+      friendMsgEl.style.color = color;
+    }
+
+    async function pingOnlineStatus() {
+      if (!currentUser) return;
+      try {
+        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/lastSeen.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Date.now())
+        });
+      } catch {}
+    }
+
+    async function loadFriendsList() {
+      if (!currentUser) {
+        friendsPanel.style.display = 'none';
+        return;
+      }
+      friendsPanel.style.display = 'block';
+      try {
+        const res = await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends.json`);
+        const friendsObj = await res.json();
+        if (!friendsObj || Object.keys(friendsObj).length === 0) {
+          friendListEl.innerHTML = '<div style="color:#94a3b8; font-size:13px;">目前還沒有好友，在上方輸入帳號新增吧！</div>';
+          return;
+        }
+
+        const friendNames = Object.keys(friendsObj);
+        const profiles = await Promise.all(
+          friendNames.map(async (name) => {
+            try {
+              const uRes = await fetch(`${FIREBASE_URL}/hub_users/${name}.json`);
+              const data = (await uRes.json()) || {};
+              return { name, data };
+            } catch {
+              return { name, data: {} };
+            }
+          })
+        );
+
+        profiles.sort((a, b) => {
+          const aOnline = a.data.lastSeen && (Date.now() - a.data.lastSeen < 120000) ? 1 : 0;
+          const bOnline = b.data.lastSeen && (Date.now() - b.data.lastSeen < 120000) ? 1 : 0;
+          if (aOnline !== bOnline) return bOnline - aOnline;
+          return calcUserLevel(b.data).lv - calcUserLevel(a.data).lv;
+        });
+
+        friendListEl.innerHTML = profiles.map(({ name, data }) => {
+          const { lv } = calcUserLevel(data);
+          const g = data.gun || { kills: 0, wins: 0 };
+          const isOnline = data.lastSeen && (Date.now() - data.lastSeen < 120000);
+          return `
+            <div class="friend-card">
+              <div>
+                <div class="friend-name">
+                  <span class="status-dot ${isOnline ? 'online' : 'offline'}"></span>
+                  ${name}
+                  <span style="font-size:11px; color:#00e676;">Lv.${lv}</span>
+                </div>
+                <div class="friend-meta">
+                  ${isOnline ? '<span style="color:#00e676;">● 線上</span>' : formatLastSeen(data.lastSeen)}<br>
+                  💀 擊殺 ${g.kills || 0} ｜ 🏆 勝場 ${g.wins || 0}
+                </div>
+              </div>
+              <button class="friend-remove-btn" title="移除好友" onclick="removeFriend('${name}')">✕</button>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        friendListEl.innerHTML = '<div style="color:#ff5252; font-size:13px;">讀取好友列表失敗，請稍後再試。</div>';
+      }
+    }
+
+    async function addFriend() {
+      if (!currentUser) { showFriendMsg('請先登入總站帳號！', '#ff5252'); return; }
+      const target = cleanUser(addFriendInput.value);
+      if (!target) { showFriendMsg('請輸入有效的好友帳號（英數字或底線）', '#ff5252'); return; }
+      if (target === currentUser) { showFriendMsg('不能加自己為好友啦 😄', '#ffeb3b'); return; }
+
+      showFriendMsg('搜尋帳號中...', '#00d2ff');
+      try {
+        const checkRes = await fetch(`${FIREBASE_URL}/hub_users/${target}.json`);
+        const targetData = await checkRes.json();
+        if (!targetData) {
+          showFriendMsg(`找不到帳號「${target}」，請確認對方已註冊總站。`, '#ff5252');
+          return;
+        }
+        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends/${target}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(true)
+        });
+        addFriendInput.value = '';
+        showFriendMsg(`已成功將「${target}」加入好友！`, '#00e676');
+        loadFriendsList();
+      } catch {
+        showFriendMsg('新增失敗，請檢查網路連線。', '#ff5252');
+      }
+    }
+
+    window.removeFriend = async function(target) {
+      if (!currentUser) return;
+      try {
+        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends/${target}.json`, {
+          method: 'DELETE'
+        });
+        showFriendMsg(`已移除好友「${target}」`, '#94a3b8');
+        loadFriendsList();
+      } catch {
+        showFriendMsg('移除失敗，請稍後再試。', '#ff5252');
+      }
+    };
+
+    addFriendBtn.addEventListener('click', addFriend);
+    addFriendInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addFriend(); });
 
     function updateLinksAndUI(cloudData = null) {
       lastCloudData = cloudData;
@@ -331,9 +552,7 @@
       if (currentUser) {
         const d = cloudData?.drift || {};
         const g = cloudData?.gun || {};
-        const totalXp = Number(cloudData?.xp || 0) + (d.achievements ? Object.keys(d.achievements).length * 40 : 0) + (Number(g.kills || 0) * 5) + (Number(g.wins || 0) * 30);
-        const lv = Math.floor(totalXp / 100) + 1;
-        const curXp = totalXp % 100;
+        const { lv, curXp, totalXp } = calcUserLevel(cloudData);
         const title = getTitleByLevel(lv);
 
         statusEl.innerHTML = `<span>🟢 <b>${currentUser}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>`;
@@ -355,6 +574,9 @@
 
         gunStats.style.display = 'block';
         gunStats.innerHTML = `☁ <b>槍戰雲端戰績</b><br>💀 累計擊殺：${g.kills || 0} 🏆 勝場：${g.wins || 0}<br>🎮 總場次：${g.matches || 0}`;
+
+        pingOnlineStatus();
+        loadFriendsList();
       } else {
         statusEl.innerHTML = `<span>👤 尚未登入（使用本機訪客模式）</span>`;
         openBtn.style.display = 'inline-block';
@@ -365,6 +587,7 @@
         gunLink.href = GUN_BASE;
         driftStats.style.display = 'none';
         gunStats.style.display = 'none';
+        friendsPanel.style.display = 'none';
       }
     }
 
@@ -417,7 +640,12 @@
         const check = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
         if (check) { authMsg.textContent = '此帳號已被註冊！'; return; }
         const passHash = await hashPass(p);
-        const initData = { passHash, xp: 0, createdAt: Date.now(), drift: { achievements: {}, bestTimes: {} }, gun: { kills: 0, wins: 0, matches: 0 } };
+        const initData = {
+          passHash, xp: 0, createdAt: Date.now(), lastSeen: Date.now(),
+          drift: { achievements: {}, bestTimes: {} },
+          gun: { kills: 0, wins: 0, matches: 0 },
+          friends: {}
+        };
         await fetch(`${FIREBASE_URL}/hub_users/${u}.json`, {
           method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(initData)
         });
@@ -450,6 +678,13 @@
 
     if (currentUser) loadUserCloud(currentUser);
     else updateLinksAndUI(null);
+
+    setInterval(() => {
+      if (currentUser) {
+        pingOnlineStatus();
+        loadFriendsList();
+      }
+    }, 60000);
   </script>
 </body>
 </html>
