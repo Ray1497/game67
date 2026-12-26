@@ -1,5 +1,5 @@
-import { GAME_URLS, GAME_NAMES, calcUserLevel, formatLastSeen, escapeHtml } from './config.js?v=5';
-import { fbGet, fbPut, fbDelete, cleanUser } from './api.js?v=3';
+import { GAME_URLS, GAME_NAMES, calcUserLevel, formatLastSeen, escapeHtml } from './config.js?v=6';
+import { fbGet, fbPut, fbDelete, cleanUser } from './api.js?v=6';
 
 export async function loadFriendRequests(currentUser, onUpdate) {
   const reqBox = document.getElementById('reqBox');
@@ -41,7 +41,7 @@ export async function loadFriendRequests(currentUser, onUpdate) {
   } catch { return []; }
 }
 
-export async function loadFriendsList(currentUser, showMsg) {
+export async function loadFriendsList(currentUser, showMsg, onSelectFriend = null) {
   const listEl = document.getElementById('friendList');
   if (!currentUser) {
     listEl.innerHTML = '<div class="empty-msg">請先登入總站帳號以查看好友列表。</div>';
@@ -70,7 +70,7 @@ export async function loadFriendsList(currentUser, showMsg) {
       const isOnline = data.lastSeen && (Date.now() - data.lastSeen < 120000);
       const gName = GAME_NAMES[data.currentGame] || '遊戲總站';
       return `
-        <div class="friend-card">
+        <div class="friend-card" data-friend="${escapeHtml(name)}" title="點擊查看 PK 戰績對比">
           <div>
             <div class="friend-name">
               <span class="status-dot ${isOnline ? 'online' : 'offline'}"></span>
@@ -86,15 +86,27 @@ export async function loadFriendsList(currentUser, showMsg) {
         </div>
       `;
     }).join('');
+
+    // 點擊卡片開啟 PK 戰績對比
+    listEl.querySelectorAll('.friend-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.friend-remove-btn')) return;
+        const targetName = card.dataset.friend;
+        const found = profiles.find(p => p.name === targetName);
+        if (found && onSelectFriend) onSelectFriend(found.name, found.data);
+      });
+    });
+
     listEl.querySelectorAll('[data-remove]').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
         const target = btn.dataset.remove;
         await Promise.all([
           fbDelete(`hub_users/${currentUser}/friends/${target}`),
           fbDelete(`hub_users/${target}/friends/${currentUser}`)
         ]);
         showMsg(`已移除好友「${target}」`, '#94a3b8');
-        loadFriendsList(currentUser, showMsg);
+        loadFriendsList(currentUser, showMsg, onSelectFriend);
       });
     });
   } catch {
