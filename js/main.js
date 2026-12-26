@@ -98,7 +98,9 @@ function openPkModal(friendName, friendData) {
     { label: '🎵 音遊 FC', me: Number(myData?.rhythm?.fcCount || 0), f: Number(friendData?.rhythm?.fcCount || 0) },
     { label: '🏎 賽車成就', me: Object.keys(myData?.drift?.achievements || {}).length, f: Object.keys(friendData?.drift?.achievements || {}).length },
     { label: '🔫 槍戰擊殺', me: Number(myData?.gun?.kills || 0), f: Number(friendData?.gun?.kills || 0) },
-    { label: '🏆 槍戰勝場', me: Number(myData?.gun?.wins || 0), f: Number(friendData?.gun?.wins || 0) }
+    { label: '🏆 槍戰勝場', me: Number(myData?.gun?.wins || 0), f: Number(friendData?.gun?.wins || 0) },
+    { label: '🏐 排球勝場', me: Number(myData?.volleyball?.wins || 0), f: Number(friendData?.volleyball?.wins || 0) },
+    { label: '🏐 排球總分', me: Number(myData?.volleyball?.points || 0), f: Number(friendData?.volleyball?.points || 0) }
   ];
   document.getElementById('pkTitle').textContent = `⚔️ ${currentUser} vs ${friendName}`;
   document.getElementById('pkContent').innerHTML = rows.map(r => `
@@ -137,7 +139,7 @@ async function loadAnnouncement() {
   } catch {}
   const day = new Date().getDay();
   textEl.textContent = (day === 5 || day === 6 || day === 0)
-    ? '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊與槍戰！'
+    ? '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊、槍戰與排球！'
     : '💡 每天登入簽到 + 完成每日任務，輕鬆衝高等級！';
   bar.style.display = 'flex';
 }
@@ -248,6 +250,8 @@ function updateBellBadge() {
   badge.textContent = String(total);
 }
 
+const VOLLEYBALL_URL = GAME_URLS.volleyball || 'https://ray1497.github.io/volleyball-game/';
+
 function updateLinksAndUI(cloudData = null) {
   lastCloudData = cloudData;
   const statusEl = document.getElementById('accountStatus');
@@ -262,12 +266,15 @@ function updateLinksAndUI(cloudData = null) {
   const rhythmLink = document.getElementById('rhythmLink');
   const driftLink = document.getElementById('driftLink');
   const gunLink = document.getElementById('gunLink');
+  const volleyballLink = document.getElementById('volleyballLink');
   const rhythmStats = document.getElementById('rhythmCloudStats');
   const driftStats = document.getElementById('driftCloudStats');
   const gunStats = document.getElementById('gunCloudStats');
+  const volleyballStats = document.getElementById('volleyballCloudStats');
 
   if (currentUser) {
     const d = cloudData?.drift || {}, g = cloudData?.gun || {}, r = cloudData?.rhythm || {};
+    const v = cloudData?.volleyball || { wins: 0, matches: 0, points: 0 };
     const avatar = cloudData?.avatar || '🎮';
     selectedAvatar = avatar;
     const { lv, curXp, totalXp } = calcUserLevel(cloudData);
@@ -294,6 +301,7 @@ function updateLinksAndUI(cloudData = null) {
     rhythmLink.href = `${GAME_URLS.rhythm}?user=${encodeURIComponent(currentUser)}`;
     driftLink.href = `${GAME_URLS.drift}?user=${encodeURIComponent(currentUser)}`;
     gunLink.href = `${GAME_URLS.gun}?user=${encodeURIComponent(currentUser)}`;
+    if (volleyballLink) volleyballLink.href = `${VOLLEYBALL_URL}?user=${encodeURIComponent(currentUser)}`;
 
     rhythmStats.style.display = 'block';
     rhythmStats.innerHTML = `☁ <b>音遊雲端戰績</b><br>🎵 遊玩場次：${r.plays || 0} ｜ ✨ FC：${r.fcCount || 0}`;
@@ -301,6 +309,10 @@ function updateLinksAndUI(cloudData = null) {
     driftStats.innerHTML = `☁ <b>賽車雲端戰績</b><br>🎖 已解鎖成就：${d.achievements ? Object.keys(d.achievements).length : 0} 個`;
     gunStats.style.display = 'block';
     gunStats.innerHTML = `☁ <b>槍戰雲端戰績</b><br>💀 累計擊殺：${g.kills || 0} ｜ 🏆 勝場：${g.wins || 0}`;
+    if (volleyballStats) {
+      volleyballStats.style.display = 'block';
+      volleyballStats.innerHTML = `☁ <b>排球雲端戰績</b><br>🏆 勝場：${v.wins || 0} ｜ 🎯 總得分：${v.points || 0}`;
+    }
 
     pingOnline(currentUser, 'hub');
     refreshSocial();
@@ -311,7 +323,9 @@ function updateLinksAndUI(cloudData = null) {
     guestThemeBtn.style.display = 'inline-block'; bellBtn.style.display = 'none';
     xpWrap.style.display = 'none'; bioBar.style.display = 'none';
     rhythmLink.href = GAME_URLS.rhythm; driftLink.href = GAME_URLS.drift; gunLink.href = GAME_URLS.gun;
+    if (volleyballLink) volleyballLink.href = VOLLEYBALL_URL;
     rhythmStats.style.display = 'none'; driftStats.style.display = 'none'; gunStats.style.display = 'none';
+    if (volleyballStats) volleyballStats.style.display = 'none';
     document.getElementById('inviteToastBox').innerHTML = '';
   }
 }
@@ -364,11 +378,12 @@ async function loadLeaderboard() {
         name, data: d, totalXp: lvInfo.totalXp, lv: lvInfo.lv,
         rhythm: Number(d?.rhythm?.fcCount || 0),
         drift: d?.drift?.achievements ? Object.keys(d.drift.achievements).length : 0,
-        gun: Number(d?.gun?.kills || 0)
+        gun: Number(d?.gun?.kills || 0),
+        volleyball: Number(d?.volleyball?.wins || 0)
       };
     });
     rows.sort((a, b) => (b[currentRankSort] || 0) - (a[currentRankSort] || 0));
-    const unitMap = { totalXp: 'XP', rhythm: 'FC', drift: '成就', gun: '擊殺' };
+    const unitMap = { totalXp: 'XP', rhythm: 'FC', drift: '成就', gun: '擊殺', volleyball: '勝場' };
     listEl.innerHTML = rows.slice(0, 10).map((r, i) => {
       const bLbl = getEquippedBadgeLabel(r.data);
       const cTag = getChampTagHtml(r.name);
@@ -458,8 +473,9 @@ function copyTextSafe(text, btn, okLabel) {
 }
 document.getElementById('copyProfileBtn').addEventListener('click', function () {
   const d = lastCloudData?.drift || {}, g = lastCloudData?.gun || {}, r = lastCloudData?.rhythm || {};
+  const v = lastCloudData?.volleyball || { wins: 0, points: 0 };
   const ach = d.achievements ? Object.keys(d.achievements).length : 0;
-  copyTextSafe(`【Game Hub 玩家名片】\n${lastCloudData?.avatar || '🎮'} ${currentUser}\n${document.getElementById('xpText').textContent}\n🎵 FC：${r.fcCount || 0}｜🏎 成就：${ach}｜🔫 擊殺：${g.kills || 0}`, this, '✅ 已複製名片！');
+  copyTextSafe(`【Game Hub 玩家名片】\n${lastCloudData?.avatar || '🎮'} ${currentUser}\n${document.getElementById('xpText').textContent}\n🎵 FC：${r.fcCount || 0}｜🏎 成就：${ach}｜🔫 擊殺：${g.kills || 0}｜🏐 排球勝場：${v.wins || 0}`, this, '✅ 已複製名片！');
 });
 document.querySelectorAll('.btn-copy').forEach(btn => {
   btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
@@ -483,11 +499,12 @@ document.querySelectorAll('.quick-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     if (!currentUser) { document.getElementById('chatMsgTip').textContent = '請先登入帳號才能揪團！'; return; }
     const game = btn.dataset.game;
-    const room = prompt(`請輸入 ${GAME_NAMES[game]} 的房間代碼：`, '1001');
+    const gameLabel = GAME_NAMES[game] || (game === 'volleyball' ? '3D 排球 6v6' : game);
+    const room = prompt(`請輸入 ${gameLabel} 的房間代碼：`, '1001');
     if (!room || !room.trim()) return;
     const cleanRoom = room.trim().slice(0, 12);
-    await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', getEquippedBadgeLabel(lastCloudData), `來玩 ${GAME_NAMES[game]} 吧！`, { game, room: cleanRoom });
-    pushActivity(`🎮 ${currentUser} 發起了 ${GAME_NAMES[game]} 房間 #${cleanRoom}`);
+    await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', getEquippedBadgeLabel(lastCloudData), `來玩 ${gameLabel} 吧！`, { game, room: cleanRoom });
+    pushActivity(`🎮 ${currentUser} 發起了 ${gameLabel} 房間 #${cleanRoom}`);
     markQuestDone('chat_once');
   });
 });
@@ -513,7 +530,9 @@ document.getElementById('registerSubmitBtn').addEventListener('click', async () 
       dailyQuests: { date: getTodayStr(), done: {}, claimed: {} },
       rhythm: { plays: 0, fcCount: 0 },
       drift: { achievements: {}, bestTimes: {} },
-      gun: { kills: 0, wins: 0, matches: 0 }, friends: {}
+      gun: { kills: 0, wins: 0, matches: 0 },
+      volleyball: { wins: 0, matches: 0, points: 0 },
+      friends: {}
     };
     await fbPut(`hub_users/${u}`, initData);
     currentUser = u; safeSetStorage('hub_user', u); authModal.style.display = 'none';
