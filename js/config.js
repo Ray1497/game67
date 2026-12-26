@@ -4,7 +4,8 @@ export const GAME_URLS = {
   rhythm: 'https://ray1497.github.io/music_game/',
   drift: 'https://ray1497.github.io/Drift/',
   gun: 'https://ray1497.github.io/gun-game/',
-  volleyball: 'https://ray1497.github.io/volleyball-game/'
+  volleyball: 'https://ray1497.github.io/volleyball-game/',
+  minecraft: 'https://ray1497.github.io/minecraft-game/'
 };
 
 export const GAME_NAMES = {
@@ -12,10 +13,11 @@ export const GAME_NAMES = {
   rhythm: '霓虹節拍 SEKAI',
   drift: '霓虹極速漂移 3D',
   gun: '多人槍戰對決',
-  volleyball: '3D 排球 6v6'
+  volleyball: '3D 排球 6v6',
+  minecraft: '3D 體素方塊世界'
 };
 
-export const AVATARS = ['🎮', '🎵', '🏎', '🎯', '🏐', '⚡', '👾', '🔥', '🌟', '🐱', '🦊'];
+export const AVATARS = ['🎮', '🎵', '🏎', '🎯', '🏐', '⛏️', '⚡', '👾', '🔥', '🌟', '🐱', '🦊'];
 
 export const THEMES = [
   { id: 'cyber', name: '賽博青紫', color: '#00ffff' },
