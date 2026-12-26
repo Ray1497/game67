@@ -1,4 +1,4 @@
-import { GAME_URLS, GAME_NAMES, escapeHtml } from './config.js?v=4';
+import { GAME_URLS, GAME_NAMES, escapeHtml } from './config.js?v=5';
 import { fbGet, fbPost } from './api.js?v=4';
 
 let lastSendAt = 0;
