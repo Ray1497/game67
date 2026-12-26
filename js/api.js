@@ -1,4 +1,4 @@
-import { FIREBASE_URL } from './config.js?v=4';
+import { FIREBASE_URL } from './config.js?v=5';
 
 export function safeGetStorage(key, fallback = '') {
   try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
