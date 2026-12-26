@@ -1,14 +1,124 @@
-import { GAME_URLS, AVATARS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=3';
-import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, pingOnline } from './api.js?v=3';
-import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=3';
-import { loadChatMessages, sendChatMessage } from './chat.js?v=3';
+import { GAME_URLS, GAME_NAMES, AVATARS, THEMES, BADGES, DAILY_QUESTS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=4';
+import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, pingOnline } from './api.js?v=4';
+import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=4';
+import { loadChatMessages, sendChatMessage } from './chat.js?v=4';
 
 let currentUser = safeGetStorage('hub_user', '');
+let currentTheme = safeGetStorage('hub_theme', 'cyber');
 let lastCloudData = null;
 let selectedAvatar = '🎮';
 let currentRankSort = 'totalXp';
 let cachedReqs = [];
 let cachedInvites = [];
+
+function applyTheme(id) {
+  currentTheme = id || 'cyber';
+  document.body.dataset.theme = currentTheme;
+  safeSetStorage('hub_theme', currentTheme);
+}
+applyTheme(currentTheme);
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function loadAnnouncement() {
+  try {
+    const ann = await fbGet('hub_announcement');
+    const bar = document.getElementById('announceBar');
+    if (ann && typeof ann === 'string' && ann.trim()) {
+      document.getElementById('announceText').textContent = ann.trim();
+      bar.style.display = 'flex';
+    } else if (ann && ann.text) {
+      document.getElementById('announceText').textContent = ann.text;
+      bar.style.display = 'flex';
+    }
+  } catch {}
+}
+
+function getQuestState() {
+  const today = getTodayStr();
+  const q = lastCloudData?.dailyQuests;
+  if (!q || q.date !== today) return { date: today, done: {}, claimed: {} };
+  return { date: today, done: q.done || {}, claimed: q.claimed || {} };
+}
+
+async function markQuestDone(questId) {
+  if (!currentUser || !lastCloudData) return;
+  const qs = getQuestState();
+  if (qs.done[questId]) return;
+  qs.done[questId] = true;
+  lastCloudData.dailyQuests = qs;
+  await fbPut(`hub_users/${currentUser}/dailyQuests`, qs);
+  if (document.getElementById('questTab').classList.contains('active')) renderQuestsAndBadges();
+}
+
+function getEquippedBadgeLabel(data) {
+  const b = BADGES.find(x => x.id === data?.equippedBadge);
+  return b ? `${b.icon} ${b.name}` : '';
+}
+
+function renderQuestsAndBadges() {
+  const qList = document.getElementById('questList');
+  const bGrid = document.getElementById('badgeGrid');
+  if (!currentUser || !lastCloudData) {
+    qList.innerHTML = '<div class="empty-msg">請先登入總站帳號以解鎖每日任務。</div>';
+    bGrid.innerHTML = '<div class="empty-msg">請先登入總站帳號以查看徽章。</div>';
+    return;
+  }
+  const qs = getQuestState();
+  qList.innerHTML = DAILY_QUESTS.map(q => {
+    const done = Boolean(qs.done[q.id]);
+    const claimed = Boolean(qs.claimed[q.id]);
+    const btnText = claimed ? '已領取' : (done ? `領取 +${q.xp} XP` : '未完成');
+    return `
+      <div class="quest-row">
+        <span>${done ? '✅' : '⬜'} ${escapeHtml(q.title)}</span>
+        <button class="quest-btn" data-claim="${q.id}" ${(!done || claimed) ? 'disabled' : ''}>${btnText}</button>
+      </div>
+    `;
+  }).join('');
+  qList.querySelectorAll('[data-claim]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.claim;
+      const q = DAILY_QUESTS.find(x => x.id === id);
+      const curQs = getQuestState();
+      if (!q || !curQs.done[id] || curQs.claimed[id]) return;
+      curQs.claimed[id] = true;
+      const newXp = Number(lastCloudData.xp || 0) + q.xp;
+      lastCloudData.dailyQuests = curQs;
+      lastCloudData.xp = newXp;
+      await Promise.all([
+        fbPut(`hub_users/${currentUser}/dailyQuests`, curQs),
+        fbPut(`hub_users/${currentUser}/xp`, newXp)
+      ]);
+      updateLinksAndUI(lastCloudData);
+      renderQuestsAndBadges();
+    });
+  });
+
+  bGrid.innerHTML = BADGES.map(b => {
+    const unlocked = b.check(lastCloudData);
+    const equipped = lastCloudData.equippedBadge === b.id;
+    return `
+      <div class="badge-card ${unlocked ? 'unlocked' : ''} ${equipped ? 'equipped' : ''}" data-badge="${b.id}">
+        <div class="b-icon">${b.icon}</div>
+        <div class="b-name">${b.name}${equipped ? ' (配戴中)' : ''}</div>
+        <div class="b-desc">${b.desc}</div>
+      </div>
+    `;
+  }).join('');
+  bGrid.querySelectorAll('.badge-card.unlocked').forEach(el => {
+    el.addEventListener('click', async () => {
+      const id = el.dataset.badge;
+      lastCloudData.equippedBadge = id;
+      await fbPut(`hub_users/${currentUser}/equippedBadge`, id);
+      updateLinksAndUI(lastCloudData);
+      renderQuestsAndBadges();
+    });
+  });
+}
 
 // 分頁切換
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -17,9 +127,10 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
-    if (btn.dataset.tab === 'rankTab') loadLeaderboard();
+    if (btn.dataset.tab === 'rankTab') { loadLeaderboard(); markQuestDone('visit_rank'); }
     if (btn.dataset.tab === 'chatTab') loadChatMessages(currentUser);
     if (btn.dataset.tab === 'socialTab') loadFriendsList(currentUser, showFriendMsg);
+    if (btn.dataset.tab === 'questTab') renderQuestsAndBadges();
   });
 });
 
@@ -36,11 +147,6 @@ function updateBellBadge() {
   badge.textContent = String(total);
 }
 
-function getTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function updateLinksAndUI(cloudData = null) {
   lastCloudData = cloudData;
   const statusEl = document.getElementById('accountStatus');
@@ -48,6 +154,7 @@ function updateLinksAndUI(cloudData = null) {
   const logoutBtn = document.getElementById('logoutBtn');
   const checkinBtn = document.getElementById('checkinBtn');
   const profileBtn = document.getElementById('profileBtn');
+  const guestThemeBtn = document.getElementById('guestThemeBtn');
   const bellBtn = document.getElementById('bellBtn');
   const xpWrap = document.getElementById('xpWrap');
   const bioBar = document.getElementById('bioBar');
@@ -60,21 +167,18 @@ function updateLinksAndUI(cloudData = null) {
   const gunStats = document.getElementById('gunCloudStats');
 
   if (currentUser) {
-    const d = cloudData?.drift || {};
-    const g = cloudData?.gun || {};
-    const r = cloudData?.rhythm || {};
+    const d = cloudData?.drift || {}, g = cloudData?.gun || {}, r = cloudData?.rhythm || {};
     const avatar = cloudData?.avatar || '🎮';
     selectedAvatar = avatar;
     const { lv, curXp, totalXp } = calcUserLevel(cloudData);
     const title = getTitleByLevel(lv);
+    const badgeLabel = getEquippedBadgeLabel(cloudData);
+    const badgeHtml = badgeLabel ? `<span class="badge-pill">${escapeHtml(badgeLabel)}</span>` : '';
 
-    statusEl.innerHTML = `<span>${escapeHtml(avatar)} <b>${escapeHtml(currentUser)}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>`;
-    openBtn.style.display = 'none';
-    logoutBtn.style.display = 'inline-block';
-    checkinBtn.style.display = 'inline-block';
-    profileBtn.style.display = 'inline-block';
-    bellBtn.style.display = 'inline-block';
-    xpWrap.style.display = 'block';
+    statusEl.innerHTML = `<span>${escapeHtml(avatar)} <b>${escapeHtml(currentUser)}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>${badgeHtml}`;
+    openBtn.style.display = 'none'; logoutBtn.style.display = 'inline-block';
+    checkinBtn.style.display = 'inline-block'; profileBtn.style.display = 'inline-block';
+    guestThemeBtn.style.display = 'none'; bellBtn.style.display = 'inline-block'; xpWrap.style.display = 'block';
 
     const checkedToday = cloudData?.checkIn?.lastDate === getTodayStr();
     checkinBtn.textContent = checkedToday ? `✅ 已簽到 (${cloudData?.checkIn?.streak || 1}天)` : '📅 每日簽到';
@@ -83,13 +187,8 @@ function updateLinksAndUI(cloudData = null) {
     document.getElementById('xpText').textContent = `Lv.${lv} · ${curXp} / 100 XP`;
     document.getElementById('xpTotalText').textContent = `總經驗值：${totalXp} XP`;
     document.getElementById('xpFill').style.width = `${curXp}%`;
-
-    if (cloudData?.bio) {
-      bioBar.style.display = 'block';
-      bioBar.textContent = `「${cloudData.bio}」`;
-    } else {
-      bioBar.style.display = 'none';
-    }
+    bioBar.style.display = cloudData?.bio ? 'block' : 'none';
+    if (cloudData?.bio) bioBar.textContent = `「${cloudData.bio}」`;
 
     rhythmLink.href = `${GAME_URLS.rhythm}?user=${encodeURIComponent(currentUser)}`;
     driftLink.href = `${GAME_URLS.drift}?user=${encodeURIComponent(currentUser)}`;
@@ -107,32 +206,20 @@ function updateLinksAndUI(cloudData = null) {
     refreshSocial();
   } else {
     statusEl.innerHTML = `<span>👤 尚未登入（使用本機訪客模式）</span>`;
-    openBtn.style.display = 'inline-block';
-    logoutBtn.style.display = 'none';
-    checkinBtn.style.display = 'none';
-    profileBtn.style.display = 'none';
-    bellBtn.style.display = 'none';
-    xpWrap.style.display = 'none';
-    bioBar.style.display = 'none';
+    openBtn.style.display = 'inline-block'; logoutBtn.style.display = 'none';
+    checkinBtn.style.display = 'none'; profileBtn.style.display = 'none';
+    guestThemeBtn.style.display = 'inline-block'; bellBtn.style.display = 'none';
+    xpWrap.style.display = 'none'; bioBar.style.display = 'none';
 
-    rhythmLink.href = GAME_URLS.rhythm;
-    driftLink.href = GAME_URLS.drift;
-    gunLink.href = GAME_URLS.gun;
-
-    rhythmStats.style.display = 'none';
-    driftStats.style.display = 'none';
-    gunStats.style.display = 'none';
+    rhythmLink.href = GAME_URLS.rhythm; driftLink.href = GAME_URLS.drift; gunLink.href = GAME_URLS.gun;
+    rhythmStats.style.display = 'none'; driftStats.style.display = 'none'; gunStats.style.display = 'none';
     document.getElementById('inviteToastBox').innerHTML = '';
-    document.getElementById('friendList').innerHTML = '<div class="empty-msg">請先登入總站帳號以查看好友列表。</div>';
   }
 }
 
 async function refreshSocial() {
   if (!currentUser) return;
-  cachedReqs = await loadFriendRequests(currentUser, (msg, color) => {
-    showFriendMsg(msg, color);
-    refreshSocial();
-  });
+  cachedReqs = await loadFriendRequests(currentUser, (msg, color) => { showFriendMsg(msg, color); refreshSocial(); });
   await loadFriendsList(currentUser, showFriendMsg);
   cachedInvites = await pollInvites(currentUser);
   updateBellBadge();
@@ -160,6 +247,7 @@ document.getElementById('checkinBtn').addEventListener('click', async () => {
   ]);
   lastCloudData.xp = newXp;
   lastCloudData.checkIn = newCheckIn;
+  await markQuestDone('checkin_done');
   updateLinksAndUI(lastCloudData);
 });
 
@@ -172,28 +260,31 @@ async function loadLeaderboard() {
     if (!all) { listEl.innerHTML = '<div class="empty-msg">尚無玩家資料</div>'; return; }
     const rows = Object.entries(all).map(([name, d]) => {
       const lvInfo = calcUserLevel(d);
-      const rFc = Number(d?.rhythm?.fcCount || 0);
-      const dAch = d?.drift?.achievements ? Object.keys(d.drift.achievements).length : 0;
-      const gKills = Number(d?.gun?.kills || 0);
-      return { name, data: d, totalXp: lvInfo.totalXp, lv: lvInfo.lv, rhythm: rFc, drift: dAch, gun: gKills };
+      return {
+        name, data: d, totalXp: lvInfo.totalXp, lv: lvInfo.lv,
+        rhythm: Number(d?.rhythm?.fcCount || 0),
+        drift: d?.drift?.achievements ? Object.keys(d.drift.achievements).length : 0,
+        gun: Number(d?.gun?.kills || 0)
+      };
     });
     rows.sort((a, b) => (b[currentRankSort] || 0) - (a[currentRankSort] || 0));
     const unitMap = { totalXp: 'XP', rhythm: 'FC', drift: '成就', gun: '擊殺' };
-    listEl.innerHTML = rows.slice(0, 10).map((r, i) => `
-      <div class="rank-row">
-        <div class="rank-left">
-          <span class="rank-num">#${i + 1}</span>
-          <div>
-            <div class="rank-name">${escapeHtml(r.data.avatar || '🎮')} ${escapeHtml(r.name)} <span style="font-size:11px; color:#00d2ff;">Lv.${r.lv}</span></div>
-            <div class="rank-bio">${escapeHtml(r.data.bio || '這個人很懶，還沒寫簽名')}</div>
+    listEl.innerHTML = rows.slice(0, 10).map((r, i) => {
+      const bLbl = getEquippedBadgeLabel(r.data);
+      return `
+        <div class="rank-row">
+          <div class="rank-left">
+            <span class="rank-num">#${i + 1}</span>
+            <div>
+              <div class="rank-name">${escapeHtml(r.data.avatar || '🎮')} ${escapeHtml(r.name)} <span style="font-size:11px; color:var(--accent);">Lv.${r.lv}</span> ${bLbl ? `<span class="badge-pill">${escapeHtml(bLbl)}</span>` : ''}</div>
+              <div class="rank-bio">${escapeHtml(r.data.bio || '這個人很懶，還沒寫簽名')}</div>
+            </div>
           </div>
+          <div class="rank-score">${r[currentRankSort]} ${unitMap[currentRankSort]}</div>
         </div>
-        <div class="rank-score">${r[currentRankSort]} ${unitMap[currentRankSort]}</div>
-      </div>
-    `).join('');
-  } catch {
-    listEl.innerHTML = '<div class="empty-msg" style="color:#ff5252;">排行榜載入失敗</div>';
-  }
+      `;
+    }).join('');
+  } catch { listEl.innerHTML = '<div class="empty-msg" style="color:#ff5252;">排行榜載入失敗</div>'; }
 }
 
 document.querySelectorAll('.rank-filter').forEach(btn => {
@@ -217,27 +308,34 @@ document.getElementById('bellBtn').addEventListener('click', () => {
 });
 document.getElementById('closeBellBtn').addEventListener('click', () => { bellModal.style.display = 'none'; });
 
-// 個人名片設定
+// 名片與主題設定
 const profileModal = document.getElementById('profileModal');
-const avatarPicker = document.getElementById('avatarPicker');
-function renderAvatarPicker() {
-  avatarPicker.innerHTML = AVATARS.map(a =>
+function renderPickers() {
+  document.getElementById('themePicker').innerHTML = THEMES.map(t =>
+    `<button type="button" class="theme-opt ${t.id === currentTheme ? 'selected' : ''}" data-theme="${t.id}" style="color:${t.color};">${t.name}</button>`
+  ).join('');
+  document.querySelectorAll('.theme-opt').forEach(btn => {
+    btn.addEventListener('click', () => { applyTheme(btn.dataset.theme); renderPickers(); });
+  });
+  document.getElementById('avatarPicker').innerHTML = AVATARS.map(a =>
     `<button type="button" class="avatar-opt ${a === selectedAvatar ? 'selected' : ''}" data-avatar="${a}">${a}</button>`
   ).join('');
-  avatarPicker.querySelectorAll('.avatar-opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      selectedAvatar = btn.dataset.avatar;
-      renderAvatarPicker();
-    });
+  document.querySelectorAll('.avatar-opt').forEach(btn => {
+    btn.addEventListener('click', () => { selectedAvatar = btn.dataset.avatar; renderPickers(); });
   });
 }
-document.getElementById('profileBtn').addEventListener('click', () => {
-  selectedAvatar = lastCloudData?.avatar || '🎮';
-  document.getElementById('bioInput').value = lastCloudData?.bio || '';
-  document.getElementById('profileMsg').textContent = '';
-  renderAvatarPicker();
+function openProfileModal() {
+  document.getElementById('profileAccountSection').style.display = currentUser ? 'block' : 'none';
+  if (currentUser) {
+    selectedAvatar = lastCloudData?.avatar || '🎮';
+    document.getElementById('bioInput').value = lastCloudData?.bio || '';
+    document.getElementById('profileMsg').textContent = '';
+  }
+  renderPickers();
   profileModal.style.display = 'flex';
-});
+}
+document.getElementById('profileBtn').addEventListener('click', openProfileModal);
+document.getElementById('guestThemeBtn').addEventListener('click', openProfileModal);
 document.getElementById('closeProfileBtn').addEventListener('click', () => { profileModal.style.display = 'none'; });
 document.getElementById('saveProfileBtn').addEventListener('click', async () => {
   if (!currentUser) return;
@@ -262,24 +360,42 @@ function copyTextSafe(text, btn, okLabel) {
 document.getElementById('copyProfileBtn').addEventListener('click', function () {
   const d = lastCloudData?.drift || {}, g = lastCloudData?.gun || {}, r = lastCloudData?.rhythm || {};
   const ach = d.achievements ? Object.keys(d.achievements).length : 0;
-  const text = `【Game Hub 玩家名片】\n${lastCloudData?.avatar || '🎮'} 帳號：${currentUser}\n${document.getElementById('xpText').textContent}\n🎵 音遊 FC：${r.fcCount || 0}｜🏎 賽車成就：${ach}｜🔫 槍戰擊殺：${g.kills || 0}`;
-  copyTextSafe(text, this, '✅ 已複製名片！');
+  copyTextSafe(`【Game Hub 玩家名片】\n${lastCloudData?.avatar || '🎮'} ${currentUser}\n${document.getElementById('xpText').textContent}\n🎵 FC：${r.fcCount || 0}｜🏎 成就：${ach}｜🔫 擊殺：${g.kills || 0}`, this, '✅ 已複製名片！');
 });
 document.querySelectorAll('.btn-copy').forEach(btn => {
   btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
 });
 
-// 好友與聊天室事件
+// 好友與聊天室（含一鍵揪團）
 document.getElementById('addFriendBtn').addEventListener('click', () => {
   const input = document.getElementById('addFriendInput');
   sendFriendRequest(currentUser, input.value, showFriendMsg).then(() => { input.value = ''; });
 });
 document.getElementById('chatSendBtn').addEventListener('click', async () => {
   const input = document.getElementById('chatInput');
-  if (await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', input.value)) input.value = '';
+  if (await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', getEquippedBadgeLabel(lastCloudData), input.value)) {
+    input.value = '';
+    markQuestDone('chat_once');
+  }
 });
 document.getElementById('chatInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') document.getElementById('chatSendBtn').click();
+});
+document.querySelectorAll('.quick-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!currentUser) { document.getElementById('chatMsgTip').textContent = '請先登入帳號才能揪團！'; return; }
+    const game = btn.dataset.game;
+    const room = prompt(`請輸入 ${GAME_NAMES[game]} 的房間代碼：`, '1001');
+    if (!room || !room.trim()) return;
+    await sendChatMessage(
+      currentUser,
+      lastCloudData?.avatar || '🎮',
+      getEquippedBadgeLabel(lastCloudData),
+      `來玩 ${GAME_NAMES[game]} 吧！`,
+      { game, room: room.trim().slice(0, 12) }
+    );
+    markQuestDone('chat_once');
+  });
 });
 
 // 登入 / 註冊
@@ -297,9 +413,10 @@ document.getElementById('registerSubmitBtn').addEventListener('click', async () 
   try {
     if (await fbGet(`hub_users/${u}`)) { authMsg.textContent = '此帳號已被註冊！'; return; }
     const initData = {
-      passHash: await hashPass(p), xp: 0, avatar: '🎮', bio: '',
+      passHash: await hashPass(p), xp: 0, avatar: '🎮', bio: '', equippedBadge: 'newbie',
       createdAt: Date.now(), lastSeen: Date.now(), currentGame: 'hub',
       checkIn: { lastDate: '', streak: 0 },
+      dailyQuests: { date: getTodayStr(), done: {}, claimed: {} },
       rhythm: { plays: 0, fcCount: 0 },
       drift: { achievements: {}, bestTimes: {} },
       gun: { kills: 0, wins: 0, matches: 0 }, friends: {}
@@ -327,6 +444,7 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
 });
 
 // 啟動與定時同步
+loadAnnouncement();
 if (currentUser) loadUserCloud(currentUser); else updateLinksAndUI(null);
 setInterval(() => {
   if (currentUser) { pingOnline(currentUser, 'hub'); refreshSocial(); }
