@@ -394,3 +394,7 @@ header p { font-size: 13px; color: #94a3b8; }
 .pk-friend { font-weight: bold; text-align: right; }
 .pk-win { color: #00e676; }
 .pk-lose { color: #94a3b8; }
+/* 3D 體素方塊世界卡片配色 */
+.card.minecraft { border-color: rgba(0, 230, 118, 0.5); }
+.card.minecraft h2 { color: #4ade80; }
+.card.minecraft .btn-play { background: linear-gradient(90deg, #22c55e, #00e676); color: #070a14; }
