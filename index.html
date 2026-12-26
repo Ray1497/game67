@@ -331,6 +331,15 @@
   </div>
 
   <script>
+    // 如果偵測到總站被包在 iframe 裡面，自動嘗試跳出或導向 redirect.html
+    try {
+      if (window.self !== window.top) {
+        window.top.location.href = window.location.href;
+      }
+    } catch (e) {
+      // 如果被沙盒擋住不讓跳出，就導向你的安全引導頁
+      window.location.href = 'https://ray1497.github.io/music_game/redirect.html';
+    }
     const RHYTHM_BASE = 'https://ray1497.github.io/music_game/';
     const FIREBASE_URL = 'https://gun-game-ff6a6-default-rtdb.firebaseio.com';
     const DRIFT_BASE = 'https://ray1497.github.io/Drift/';
