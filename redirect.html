@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060913" />
+  <title>安全導向總站 — Game67</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d16 60%, #04060c 100%);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(18, 22, 36, 0.94);
+      border: 1px solid rgba(0, 255, 255, 0.4);
+      border-radius: 18px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(0, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      background: rgba(0, 230, 118, 0.16);
+      border: 1px solid #00e676;
+      color: #00e676;
+    }
+    .badge.warn {
+      background: rgba(255, 235, 59, 0.16);
+      border-color: #ffeb3b;
+      color: #ffeb3b;
+    }
+    h1 {
+      font-size: 22px;
+      color: #00ffff;
+      margin-bottom: 10px;
+      text-shadow: 0 0 12px rgba(0, 255, 255, 0.45);
+    }
+    p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(90deg, #00d2ff, #ff2e63);
+      box-shadow: 0 4px 18px rgba(0, 210, 255, 0.35);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-sec {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.06);
+      color: #00ffff;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .url-box {
+      margin-top: 14px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11.5px;
+      color: #94a3b8;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="envBadge" class="badge">環境偵測中...</div>
+    <h1>前往 Game67 總站</h1>
+    <p id="statusDesc">正在準備將你安全導向總站，確保遊戲音效、雲端存檔與多人連線功能都能正常運作。</p>
+
+    <a id="openHubLink" class="btn-primary" href="https://ray1497.github.io/game67/" target="_blank" rel="noopener noreferrer">
+      ↗ 在新分頁開啟總站
+    </a>
+    <button id="copyBtn" class="btn-sec" type="button">複製總站網址</button>
+
+    <div class="url-box" id="urlTxt">https://ray1497.github.io/game67/</div>
+  </div>
+
+  <script>
+    const HUB_URL = 'https://ray1497.github.io/game67/';
+    const params = new URLSearchParams(window.location.search);
+    const user = params.get('user');
+    const targetUrl = user ? `${HUB_URL}?user=${encodeURIComponent(user)}` : HUB_URL;
+
+    const badge = document.getElementById('envBadge');
+    const desc = document.getElementById('statusDesc');
+    const link = document.getElementById('openHubLink');
+    const urlTxt = document.getElementById('urlTxt');
+
+    link.href = targetUrl;
+    urlTxt.textContent = targetUrl;
+
+    // 偵測是否處於 iframe 沙盒環境
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch (e) {
+      inIframe = true;
+    }
+
+    if (inIframe) {
+      badge.textContent = '⚠ 偵測到內嵌 / 沙盒環境';
+      badge.classList.add('warn');
+      desc.textContent = '目前頁面可能被嵌入在受限的視窗中，這會導致存檔、音效或連線異常。請點擊下方按鈕「在新分頁開啟總站」。';
+    } else {
+      badge.textContent = '✅ 獨立視窗環境正常';
+      let sec = 3;
+      desc.textContent = `將在 ${sec} 秒後自動回到總站，或直接點擊下方按鈕立即前往。`;
+      const timer = setInterval(() => {
+        sec--;
+        if (sec <= 0) {
+          clearInterval(timer);
+          window.location.href = targetUrl;
+        } else {
+          desc.textContent = `將在 ${sec} 秒後自動回到總站，或直接點擊下方按鈕立即前往。`;
+        }
+      }, 1000);
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(targetUrl).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '✅ 已複製網址！';
+        setTimeout(() => { btn.textContent = '複製總站網址'; }, 1800);
+      }).catch(() => {});
+    });
+  </script>
+</body>
+</html>
