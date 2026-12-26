@@ -10,7 +10,7 @@ let selectedAvatar = '🎮';
 let currentRankSort = 'totalXp';
 let cachedReqs = [];
 let cachedInvites = [];
-let weeklyChamps = { overall: '', rhythm: '' }; // 👑 週冠軍頭銜
+let weeklyChamps = { overall: '', rhythm: '' };
 
 function applyTheme(id) {
   currentTheme = id || 'cyber';
@@ -33,7 +33,6 @@ function formatShortTime(ts) {
   return `${Math.floor(diff / 86400)}天前`;
 }
 
-// 📜 寫入 & 讀取近期動態牆
 async function pushActivity(text) {
   try {
     await fbPost('hub_feed', { text, at: Date.now() });
@@ -65,7 +64,6 @@ async function loadActivityFeed() {
   }
 }
 
-// 👑 計算本週冠軍頭銜
 async function loadWeeklyChamps() {
   try {
     const all = await fbGet('hub_users');
@@ -89,7 +87,6 @@ function getChampTagHtml(name) {
   return tags.join(' ');
 }
 
-// ⚔️ 好友 PK 戰績對比彈窗
 function openPkModal(friendName, friendData) {
   const myData = lastCloudData || {};
   const myLv = calcUserLevel(myData), fLv = calcUserLevel(friendData);
@@ -139,7 +136,7 @@ async function loadAnnouncement() {
   } catch {}
   const day = new Date().getDay();
   textEl.textContent = (day === 5 || day === 6 || day === 0)
-    ? '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊、槍戰與排球！'
+    ? '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊、槍戰、排球與方塊世界！'
     : '💡 每天登入簽到 + 完成每日任務，輕鬆衝高等級！';
   bar.style.display = 'flex';
 }
@@ -223,7 +220,6 @@ function renderQuestsAndBadges() {
   });
 }
 
-// 分頁切換
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -251,6 +247,7 @@ function updateBellBadge() {
 }
 
 const VOLLEYBALL_URL = GAME_URLS.volleyball || 'https://ray1497.github.io/volleyball-game/';
+const MINECRAFT_URL = GAME_URLS.minecraft || 'https://ray1497.github.io/minecraft-game/';
 
 function updateLinksAndUI(cloudData = null) {
   lastCloudData = cloudData;
@@ -267,6 +264,7 @@ function updateLinksAndUI(cloudData = null) {
   const driftLink = document.getElementById('driftLink');
   const gunLink = document.getElementById('gunLink');
   const volleyballLink = document.getElementById('volleyballLink');
+  const minecraftLink = document.getElementById('minecraftLink');
   const rhythmStats = document.getElementById('rhythmCloudStats');
   const driftStats = document.getElementById('driftCloudStats');
   const gunStats = document.getElementById('gunCloudStats');
@@ -302,6 +300,7 @@ function updateLinksAndUI(cloudData = null) {
     driftLink.href = `${GAME_URLS.drift}?user=${encodeURIComponent(currentUser)}`;
     gunLink.href = `${GAME_URLS.gun}?user=${encodeURIComponent(currentUser)}`;
     if (volleyballLink) volleyballLink.href = `${VOLLEYBALL_URL}?user=${encodeURIComponent(currentUser)}`;
+    if (minecraftLink) minecraftLink.href = `${MINECRAFT_URL}?user=${encodeURIComponent(currentUser)}`;
 
     rhythmStats.style.display = 'block';
     rhythmStats.innerHTML = `☁ <b>音遊雲端戰績</b><br>🎵 遊玩場次：${r.plays || 0} ｜ ✨ FC：${r.fcCount || 0}`;
@@ -324,6 +323,7 @@ function updateLinksAndUI(cloudData = null) {
     xpWrap.style.display = 'none'; bioBar.style.display = 'none';
     rhythmLink.href = GAME_URLS.rhythm; driftLink.href = GAME_URLS.drift; gunLink.href = GAME_URLS.gun;
     if (volleyballLink) volleyballLink.href = VOLLEYBALL_URL;
+    if (minecraftLink) minecraftLink.href = MINECRAFT_URL;
     rhythmStats.style.display = 'none'; driftStats.style.display = 'none'; gunStats.style.display = 'none';
     if (volleyballStats) volleyballStats.style.display = 'none';
     document.getElementById('inviteToastBox').innerHTML = '';
@@ -343,7 +343,6 @@ async function loadUserCloud(user) {
   catch { updateLinksAndUI(null); }
 }
 
-// 每日簽到
 document.getElementById('checkinBtn').addEventListener('click', async () => {
   if (!currentUser || !lastCloudData) return;
   const today = getTodayStr();
@@ -365,7 +364,6 @@ document.getElementById('checkinBtn').addEventListener('click', async () => {
   updateLinksAndUI(lastCloudData);
 });
 
-// 排行榜
 async function loadLeaderboard() {
   const listEl = document.getElementById('rankList');
   listEl.innerHTML = '<div class="empty-msg">載入排行榜中...</div>';
@@ -412,7 +410,6 @@ document.querySelectorAll('.rank-filter').forEach(btn => {
   });
 });
 
-// 通知中心
 const bellModal = document.getElementById('bellModal');
 document.getElementById('bellBtn').addEventListener('click', () => {
   const content = document.getElementById('bellContent');
@@ -424,7 +421,6 @@ document.getElementById('bellBtn').addEventListener('click', () => {
 });
 document.getElementById('closeBellBtn').addEventListener('click', () => { bellModal.style.display = 'none'; });
 
-// 名片與主題設定
 const profileModal = document.getElementById('profileModal');
 function renderPickers() {
   document.getElementById('themePicker').innerHTML = THEMES.map(t =>
@@ -464,7 +460,6 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
   profileModal.style.display = 'none'; updateLinksAndUI(lastCloudData);
 });
 
-// 複製文字
 function copyTextSafe(text, btn, okLabel) {
   const origin = btn.textContent;
   const done = () => { btn.textContent = okLabel; setTimeout(() => { btn.textContent = origin; }, 1800); };
@@ -481,7 +476,6 @@ document.querySelectorAll('.btn-copy').forEach(btn => {
   btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
 });
 
-// 好友與聊天室
 document.getElementById('addFriendBtn').addEventListener('click', () => {
   const input = document.getElementById('addFriendInput');
   sendFriendRequest(currentUser, input.value, showFriendMsg).then(() => { input.value = ''; });
@@ -509,7 +503,6 @@ document.querySelectorAll('.quick-btn').forEach(btn => {
   });
 });
 
-// 登入 / 註冊
 const authModal = document.getElementById('authModal');
 const authMsg = document.getElementById('authMsg');
 document.getElementById('openAuthBtn').addEventListener('click', () => { authMsg.textContent = ''; authModal.style.display = 'flex'; });
@@ -559,7 +552,6 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
   currentUser = ''; safeRemoveStorage('hub_user'); updateLinksAndUI(null);
 });
 
-// 啟動與定時同步
 (async () => {
   await loadWeeklyChamps();
   loadAnnouncement();
