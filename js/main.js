@@ -1,7 +1,7 @@
-import { GAME_URLS, GAME_NAMES, AVATARS, THEMES, BADGES, DAILY_QUESTS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=5';
-import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, pingOnline } from './api.js?v=5';
-import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=5';
-import { loadChatMessages, sendChatMessage } from './chat.js?v=5';
+import { GAME_URLS, GAME_NAMES, AVATARS, THEMES, BADGES, DAILY_QUESTS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=6';
+import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, fbPost, pingOnline } from './api.js?v=6';
+import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=6';
+import { loadChatMessages, sendChatMessage } from './chat.js?v=6';
 
 let currentUser = safeGetStorage('hub_user', '');
 let currentTheme = safeGetStorage('hub_theme', 'cyber');
@@ -10,6 +10,7 @@ let selectedAvatar = '🎮';
 let currentRankSort = 'totalXp';
 let cachedReqs = [];
 let cachedInvites = [];
+let weeklyChamps = { overall: '', rhythm: '' }; // 👑 週冠軍頭銜
 
 function applyTheme(id) {
   currentTheme = id || 'cyber';
@@ -23,47 +24,121 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function formatShortTime(ts) {
+  if (!ts) return '';
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return '剛剛';
+  if (diff < 3600) return `${Math.floor(diff / 60)}分前`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}時前`;
+  return `${Math.floor(diff / 86400)}天前`;
+}
+
+// 📜 寫入 & 讀取近期動態牆
+async function pushActivity(text) {
+  try {
+    await fbPost('hub_feed', { text, at: Date.now() });
+    if (document.getElementById('hubTab').classList.contains('active')) loadActivityFeed();
+  } catch {}
+}
+
+async function loadActivityFeed() {
+  const el = document.getElementById('activityFeed');
+  if (!el) return;
+  try {
+    const data = await fbGet('hub_feed');
+    if (!data) {
+      el.innerHTML = '<div class="empty-msg">尚無近期動態，快來搶下第一個里程碑！</div>';
+      return;
+    }
+    const items = Object.values(data)
+      .filter(x => x && x.text)
+      .sort((a, b) => (b.at || 0) - (a.at || 0))
+      .slice(0, 12);
+    el.innerHTML = items.map(x => `
+      <div class="feed-row">
+        <span>${escapeHtml(x.text)}</span>
+        <span class="feed-time">${formatShortTime(x.at)}</span>
+      </div>
+    `).join('');
+  } catch {
+    el.innerHTML = '<div class="empty-msg">動態載入失敗</div>';
+  }
+}
+
+// 👑 計算本週冠軍頭銜
+async function loadWeeklyChamps() {
+  try {
+    const all = await fbGet('hub_users');
+    if (!all) return;
+    let bestXp = -1, bestXpUser = '';
+    let bestFc = -1, bestFcUser = '';
+    Object.entries(all).forEach(([name, d]) => {
+      const xp = calcUserLevel(d).totalXp;
+      const fc = Number(d?.rhythm?.fcCount || 0);
+      if (xp > bestXp) { bestXp = xp; bestXpUser = name; }
+      if (fc > bestFc && fc > 0) { bestFc = fc; bestFcUser = name; }
+    });
+    weeklyChamps = { overall: bestXpUser, rhythm: bestFcUser };
+  } catch {}
+}
+
+function getChampTagHtml(name) {
+  const tags = [];
+  if (name && name === weeklyChamps.overall) tags.push('<span class="champ-pill">👑 本週霸主</span>');
+  if (name && name === weeklyChamps.rhythm) tags.push('<span class="champ-pill">🎵 音遊王</span>');
+  return tags.join(' ');
+}
+
+// ⚔️ 好友 PK 戰績對比彈窗
+function openPkModal(friendName, friendData) {
+  const myData = lastCloudData || {};
+  const myLv = calcUserLevel(myData), fLv = calcUserLevel(friendData);
+  const rows = [
+    { label: '總經驗 XP', me: myLv.totalXp, f: fLv.totalXp },
+    { label: '🎵 音遊 FC', me: Number(myData?.rhythm?.fcCount || 0), f: Number(friendData?.rhythm?.fcCount || 0) },
+    { label: '🏎 賽車成就', me: Object.keys(myData?.drift?.achievements || {}).length, f: Object.keys(friendData?.drift?.achievements || {}).length },
+    { label: '🔫 槍戰擊殺', me: Number(myData?.gun?.kills || 0), f: Number(friendData?.gun?.kills || 0) },
+    { label: '🏆 槍戰勝場', me: Number(myData?.gun?.wins || 0), f: Number(friendData?.gun?.wins || 0) }
+  ];
+  document.getElementById('pkTitle').textContent = `⚔️ ${currentUser} vs ${friendName}`;
+  document.getElementById('pkContent').innerHTML = rows.map(r => `
+    <div class="pk-row">
+      <div class="pk-me ${r.me >= r.f ? 'pk-win' : 'pk-lose'}">${r.me} ${r.me > r.f ? '👑' : ''}</div>
+      <div class="pk-label">${r.label}</div>
+      <div class="pk-friend ${r.f >= r.me ? 'pk-win' : 'pk-lose'}">${r.f > r.me ? '👑' : ''} ${r.f}</div>
+    </div>
+  `).join('');
+  document.getElementById('pkModal').style.display = 'flex';
+}
+document.getElementById('closePkBtn').addEventListener('click', () => {
+  document.getElementById('pkModal').style.display = 'none';
+});
+
 async function broadcastAutoAnnouncement(msg) {
   try {
-    await fbPut('hub_announcement', {
-      text: msg,
-      at: Date.now()
-    });
+    await fbPut('hub_announcement', { text: msg, at: Date.now() });
     const bar = document.getElementById('announceBar');
     const textEl = document.getElementById('announceText');
-    if (bar && textEl) {
-      textEl.textContent = msg;
-      bar.style.display = 'flex';
-    }
+    if (bar && textEl) { textEl.textContent = msg; bar.style.display = 'flex'; }
   } catch {}
 }
 
 async function loadAnnouncement() {
   const bar = document.getElementById('announceBar');
   const textEl = document.getElementById('announceText');
-
-  // 1. 優先讀取 Firebase 公告（手動純文字公告或 24 小時內的玩家動態廣播）
   try {
     const ann = await fbGet('hub_announcement');
     if (ann && typeof ann === 'string' && ann.trim()) {
-      textEl.textContent = ann.trim();
-      bar.style.display = 'flex';
-      return;
+      textEl.textContent = ann.trim(); bar.style.display = 'flex'; return;
     }
     if (ann && ann.text && (!ann.at || Date.now() - ann.at < 86400000)) {
-      textEl.textContent = ann.text;
-      bar.style.display = 'flex';
-      return;
+      textEl.textContent = ann.text; bar.style.display = 'flex'; return;
     }
   } catch {}
-
-  // 2. 沒有手動或近期動態時，自動依星期顯示排程公告
-  const day = new Date().getDay(); // 0=日, 5=五, 6=六
-  if (day === 5 || day === 6 || day === 0) {
-    textEl.textContent = '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊與槍戰！';
-  } else {
-    textEl.textContent = '💡 每天登入簽到 + 完成每日任務，輕鬆衝高等級！';
-  }
+  const day = new Date().getDay();
+  textEl.textContent = (day === 5 || day === 6 || day === 0)
+    ? '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊與槍戰！'
+    : '💡 每天登入簽到 + 完成每日任務，輕鬆衝高等級！';
   bar.style.display = 'flex';
 }
 
@@ -99,8 +174,7 @@ function renderQuestsAndBadges() {
   }
   const qs = getQuestState();
   qList.innerHTML = DAILY_QUESTS.map(q => {
-    const done = Boolean(qs.done[q.id]);
-    const claimed = Boolean(qs.claimed[q.id]);
+    const done = Boolean(qs.done[q.id]), claimed = Boolean(qs.claimed[q.id]);
     const btnText = claimed ? '已領取' : (done ? `領取 +${q.xp} XP` : '未完成');
     return `
       <div class="quest-row">
@@ -117,20 +191,18 @@ function renderQuestsAndBadges() {
       if (!q || !curQs.done[id] || curQs.claimed[id]) return;
       curQs.claimed[id] = true;
       const newXp = Number(lastCloudData.xp || 0) + q.xp;
-      lastCloudData.dailyQuests = curQs;
-      lastCloudData.xp = newXp;
+      lastCloudData.dailyQuests = curQs; lastCloudData.xp = newXp;
       await Promise.all([
         fbPut(`hub_users/${currentUser}/dailyQuests`, curQs),
         fbPut(`hub_users/${currentUser}/xp`, newXp)
       ]);
-      updateLinksAndUI(lastCloudData);
-      renderQuestsAndBadges();
+      pushActivity(`🎯 ${currentUser} 完成了每日任務「${q.title}」`);
+      updateLinksAndUI(lastCloudData); renderQuestsAndBadges();
     });
   });
 
   bGrid.innerHTML = BADGES.map(b => {
-    const unlocked = b.check(lastCloudData);
-    const equipped = lastCloudData.equippedBadge === b.id;
+    const unlocked = b.check(lastCloudData), equipped = lastCloudData.equippedBadge === b.id;
     return `
       <div class="badge-card ${unlocked ? 'unlocked' : ''} ${equipped ? 'equipped' : ''}" data-badge="${b.id}">
         <div class="b-icon">${b.icon}</div>
@@ -144,8 +216,7 @@ function renderQuestsAndBadges() {
       const id = el.dataset.badge;
       lastCloudData.equippedBadge = id;
       await fbPut(`hub_users/${currentUser}/equippedBadge`, id);
-      updateLinksAndUI(lastCloudData);
-      renderQuestsAndBadges();
+      updateLinksAndUI(lastCloudData); renderQuestsAndBadges();
     });
   });
 }
@@ -157,17 +228,17 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'hubTab') loadActivityFeed();
     if (btn.dataset.tab === 'rankTab') { loadLeaderboard(); markQuestDone('visit_rank'); }
     if (btn.dataset.tab === 'chatTab') loadChatMessages(currentUser);
-    if (btn.dataset.tab === 'socialTab') loadFriendsList(currentUser, showFriendMsg);
+    if (btn.dataset.tab === 'socialTab') loadFriendsList(currentUser, showFriendMsg, openPkModal);
     if (btn.dataset.tab === 'questTab') renderQuestsAndBadges();
   });
 });
 
 function showFriendMsg(text, color = '#ffeb3b') {
   const el = document.getElementById('friendMsg');
-  el.textContent = text;
-  el.style.color = color;
+  el.textContent = text; el.style.color = color;
 }
 
 function updateBellBadge() {
@@ -188,7 +259,6 @@ function updateLinksAndUI(cloudData = null) {
   const bellBtn = document.getElementById('bellBtn');
   const xpWrap = document.getElementById('xpWrap');
   const bioBar = document.getElementById('bioBar');
-
   const rhythmLink = document.getElementById('rhythmLink');
   const driftLink = document.getElementById('driftLink');
   const gunLink = document.getElementById('gunLink');
@@ -204,8 +274,9 @@ function updateLinksAndUI(cloudData = null) {
     const title = getTitleByLevel(lv);
     const badgeLabel = getEquippedBadgeLabel(cloudData);
     const badgeHtml = badgeLabel ? `<span class="badge-pill">${escapeHtml(badgeLabel)}</span>` : '';
+    const champHtml = getChampTagHtml(currentUser);
 
-    statusEl.innerHTML = `<span>${escapeHtml(avatar)} <b>${escapeHtml(currentUser)}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>${badgeHtml}`;
+    statusEl.innerHTML = `<span>${escapeHtml(avatar)} <b>${escapeHtml(currentUser)}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>${badgeHtml}${champHtml}`;
     openBtn.style.display = 'none'; logoutBtn.style.display = 'inline-block';
     checkinBtn.style.display = 'inline-block'; profileBtn.style.display = 'inline-block';
     guestThemeBtn.style.display = 'none'; bellBtn.style.display = 'inline-block'; xpWrap.style.display = 'block';
@@ -226,9 +297,8 @@ function updateLinksAndUI(cloudData = null) {
 
     rhythmStats.style.display = 'block';
     rhythmStats.innerHTML = `☁ <b>音遊雲端戰績</b><br>🎵 遊玩場次：${r.plays || 0} ｜ ✨ FC：${r.fcCount || 0}`;
-    const achCount = d.achievements ? Object.keys(d.achievements).length : 0;
     driftStats.style.display = 'block';
-    driftStats.innerHTML = `☁ <b>賽車雲端戰績</b><br>🎖 已解鎖成就：${achCount} 個`;
+    driftStats.innerHTML = `☁ <b>賽車雲端戰績</b><br>🎖 已解鎖成就：${d.achievements ? Object.keys(d.achievements).length : 0} 個`;
     gunStats.style.display = 'block';
     gunStats.innerHTML = `☁ <b>槍戰雲端戰績</b><br>💀 累計擊殺：${g.kills || 0} ｜ 🏆 勝場：${g.wins || 0}`;
 
@@ -240,7 +310,6 @@ function updateLinksAndUI(cloudData = null) {
     checkinBtn.style.display = 'none'; profileBtn.style.display = 'none';
     guestThemeBtn.style.display = 'inline-block'; bellBtn.style.display = 'none';
     xpWrap.style.display = 'none'; bioBar.style.display = 'none';
-
     rhythmLink.href = GAME_URLS.rhythm; driftLink.href = GAME_URLS.drift; gunLink.href = GAME_URLS.gun;
     rhythmStats.style.display = 'none'; driftStats.style.display = 'none'; gunStats.style.display = 'none';
     document.getElementById('inviteToastBox').innerHTML = '';
@@ -250,7 +319,7 @@ function updateLinksAndUI(cloudData = null) {
 async function refreshSocial() {
   if (!currentUser) return;
   cachedReqs = await loadFriendRequests(currentUser, (msg, color) => { showFriendMsg(msg, color); refreshSocial(); });
-  await loadFriendsList(currentUser, showFriendMsg);
+  await loadFriendsList(currentUser, showFriendMsg, openPkModal);
   cachedInvites = await pollInvites(currentUser);
   updateBellBadge();
 }
@@ -260,7 +329,7 @@ async function loadUserCloud(user) {
   catch { updateLinksAndUI(null); }
 }
 
-// 每日簽到（含連簽 7 天自動廣播）
+// 每日簽到
 document.getElementById('checkinBtn').addEventListener('click', async () => {
   if (!currentUser || !lastCloudData) return;
   const today = getTodayStr();
@@ -275,12 +344,10 @@ document.getElementById('checkinBtn').addEventListener('click', async () => {
     fbPut(`hub_users/${currentUser}/xp`, newXp),
     fbPut(`hub_users/${currentUser}/checkIn`, newCheckIn)
   ]);
-  lastCloudData.xp = newXp;
-  lastCloudData.checkIn = newCheckIn;
+  lastCloudData.xp = newXp; lastCloudData.checkIn = newCheckIn;
   await markQuestDone('checkin_done');
-  if (streak === 7) {
-    broadcastAutoAnnouncement(`🔥 恭喜「${currentUser}」達成連續簽到 7 天，解鎖連簽達人徽章！`);
-  }
+  pushActivity(`📅 ${currentUser} 完成每日簽到（連續 ${streak} 天）`);
+  if (streak === 7) broadcastAutoAnnouncement(`🔥 恭喜「${currentUser}」達成連續簽到 7 天，解鎖連簽達人徽章！`);
   updateLinksAndUI(lastCloudData);
 });
 
@@ -304,12 +371,13 @@ async function loadLeaderboard() {
     const unitMap = { totalXp: 'XP', rhythm: 'FC', drift: '成就', gun: '擊殺' };
     listEl.innerHTML = rows.slice(0, 10).map((r, i) => {
       const bLbl = getEquippedBadgeLabel(r.data);
+      const cTag = getChampTagHtml(r.name);
       return `
         <div class="rank-row">
           <div class="rank-left">
             <span class="rank-num">#${i + 1}</span>
             <div>
-              <div class="rank-name">${escapeHtml(r.data.avatar || '🎮')} ${escapeHtml(r.name)} <span style="font-size:11px; color:var(--accent);">Lv.${r.lv}</span> ${bLbl ? `<span class="badge-pill">${escapeHtml(bLbl)}</span>` : ''}</div>
+              <div class="rank-name">${escapeHtml(r.data.avatar || '🎮')} ${escapeHtml(r.name)} <span style="font-size:11px; color:var(--accent);">Lv.${r.lv}</span> ${bLbl ? `<span class="badge-pill">${escapeHtml(bLbl)}</span>` : ''} ${cTag}</div>
               <div class="rank-bio">${escapeHtml(r.data.bio || '這個人很懶，還沒寫簽名')}</div>
             </div>
           </div>
@@ -377,10 +445,8 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
     fbPut(`hub_users/${currentUser}/avatar`, selectedAvatar),
     fbPut(`hub_users/${currentUser}/bio`, bio)
   ]);
-  lastCloudData.avatar = selectedAvatar;
-  lastCloudData.bio = bio;
-  profileModal.style.display = 'none';
-  updateLinksAndUI(lastCloudData);
+  lastCloudData.avatar = selectedAvatar; lastCloudData.bio = bio;
+  profileModal.style.display = 'none'; updateLinksAndUI(lastCloudData);
 });
 
 // 複製文字
@@ -399,7 +465,7 @@ document.querySelectorAll('.btn-copy').forEach(btn => {
   btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
 });
 
-// 好友與聊天室（含一鍵揪團）
+// 好友與聊天室
 document.getElementById('addFriendBtn').addEventListener('click', () => {
   const input = document.getElementById('addFriendInput');
   sendFriendRequest(currentUser, input.value, showFriendMsg).then(() => { input.value = ''; });
@@ -407,8 +473,7 @@ document.getElementById('addFriendBtn').addEventListener('click', () => {
 document.getElementById('chatSendBtn').addEventListener('click', async () => {
   const input = document.getElementById('chatInput');
   if (await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', getEquippedBadgeLabel(lastCloudData), input.value)) {
-    input.value = '';
-    markQuestDone('chat_once');
+    input.value = ''; markQuestDone('chat_once');
   }
 });
 document.getElementById('chatInput').addEventListener('keydown', e => {
@@ -420,18 +485,14 @@ document.querySelectorAll('.quick-btn').forEach(btn => {
     const game = btn.dataset.game;
     const room = prompt(`請輸入 ${GAME_NAMES[game]} 的房間代碼：`, '1001');
     if (!room || !room.trim()) return;
-    await sendChatMessage(
-      currentUser,
-      lastCloudData?.avatar || '🎮',
-      getEquippedBadgeLabel(lastCloudData),
-      `來玩 ${GAME_NAMES[game]} 吧！`,
-      { game, room: room.trim().slice(0, 12) }
-    );
+    const cleanRoom = room.trim().slice(0, 12);
+    await sendChatMessage(currentUser, lastCloudData?.avatar || '🎮', getEquippedBadgeLabel(lastCloudData), `來玩 ${GAME_NAMES[game]} 吧！`, { game, room: cleanRoom });
+    pushActivity(`🎮 ${currentUser} 發起了 ${GAME_NAMES[game]} 房間 #${cleanRoom}`);
     markQuestDone('chat_once');
   });
 });
 
-// 登入 / 註冊（含迎新自動廣播）
+// 登入 / 註冊
 const authModal = document.getElementById('authModal');
 const authMsg = document.getElementById('authMsg');
 document.getElementById('openAuthBtn').addEventListener('click', () => { authMsg.textContent = ''; authModal.style.display = 'flex'; });
@@ -456,6 +517,7 @@ document.getElementById('registerSubmitBtn').addEventListener('click', async () 
     };
     await fbPut(`hub_users/${u}`, initData);
     currentUser = u; safeSetStorage('hub_user', u); authModal.style.display = 'none';
+    pushActivity(`🎉 歡迎新玩家「${u}」加入 Game Hub 大廳！`);
     broadcastAutoAnnouncement(`🎉 歡迎新玩家「${u}」加入 Game Hub 大廳！`);
     updateLinksAndUI(initData);
   } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
@@ -479,9 +541,14 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
 });
 
 // 啟動與定時同步
-loadAnnouncement();
-if (currentUser) loadUserCloud(currentUser); else updateLinksAndUI(null);
+(async () => {
+  await loadWeeklyChamps();
+  loadAnnouncement();
+  loadActivityFeed();
+  if (currentUser) loadUserCloud(currentUser); else updateLinksAndUI(null);
+})();
 setInterval(() => {
   if (currentUser) { pingOnline(currentUser, 'hub'); refreshSocial(); }
+  if (document.getElementById('hubTab').classList.contains('active')) loadActivityFeed();
   if (document.getElementById('chatTab').classList.contains('active')) loadChatMessages(currentUser);
 }, 5000);
