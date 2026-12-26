@@ -1,4 +1,4 @@
-import { GAME_URLS, GAME_NAMES, calcUserLevel, formatLastSeen, escapeHtml } from './config.js?v=3';
+import { GAME_URLS, GAME_NAMES, calcUserLevel, formatLastSeen, escapeHtml } from './config.js?v=4';
 import { fbGet, fbPut, fbDelete, cleanUser } from './api.js?v=3';
 
 export async function loadFriendRequests(currentUser, onUpdate) {
