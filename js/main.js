@@ -247,7 +247,7 @@ function updateBellBadge() {
 }
 
 const VOLLEYBALL_URL = GAME_URLS.volleyball || 'https://ray1497.github.io/volleyball-game/';
-const MINECRAFT_URL = GAME_URLS.minecraft || 'https://ray1497.github.io/minecraft-game/';
+const MINECRAFT_URL = GAME_URLS.minecraft || 'https://ray1497.github.io/minecraft/';
 
 function updateLinksAndUI(cloudData = null) {
   lastCloudData = cloudData;
