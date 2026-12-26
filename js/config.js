@@ -5,7 +5,7 @@ export const GAME_URLS = {
   drift: 'https://ray1497.github.io/Drift/',
   gun: 'https://ray1497.github.io/gun-game/',
   volleyball: 'https://ray1497.github.io/volleyball-game/',
-  minecraft: 'https://ray1497.github.io/minecraft-game/'
+  minecraft: 'https://ray1497.github.io/minecraft/'
 };
 
 export const GAME_NAMES = {
