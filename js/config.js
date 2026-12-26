@@ -15,6 +15,26 @@ export const GAME_NAMES = {
 
 export const AVATARS = ['🎮', '🎵', '🏎', '🎯', '⚡', '👾', '🔥', '🌟', '🐱', '🦊'];
 
+export const THEMES = [
+  { id: 'cyber', name: '賽博青紫', color: '#00ffff' },
+  { id: 'sakura', name: '櫻花粉紅', color: '#ff6b9d' },
+  { id: 'sunset', name: '落日金橙', color: '#ff9f43' },
+  { id: 'emerald', name: '翡翠矩陣', color: '#00e676' }
+];
+
+export const BADGES = [
+  { id: 'newbie', icon: '🌱', name: '初來乍到', desc: '首次登入總站', check: d => Boolean(d) },
+  { id: 'streak7', icon: '🔥', name: '連簽達人', desc: '連續簽到 7 天', check: d => (d?.checkIn?.streak || 0) >= 7 },
+  { id: 'social3', icon: '💬', name: '社交達人', desc: '擁有 3 位以上好友', check: d => Object.keys(d?.friends || {}).length >= 3 },
+  { id: 'allrounder', icon: '👑', name: '全能玩家', desc: '三款遊戲皆有紀錄', check: d => (d?.rhythm?.plays || 0) > 0 && (d?.gun?.matches || 0) > 0 && Object.keys(d?.drift?.achievements || {}).length > 0 }
+];
+
+export const DAILY_QUESTS = [
+  { id: 'visit_rank', title: '拜訪全站排行榜 1 次', xp: 30 },
+  { id: 'chat_once', title: '在世界聊天室發言 1 次', xp: 30 },
+  { id: 'checkin_done', title: '完成今日簽到', xp: 30 }
+];
+
 export function getTitleByLevel(lv) {
   if (lv >= 20) return '傳奇大師';
   if (lv >= 10) return '全能王牌';
