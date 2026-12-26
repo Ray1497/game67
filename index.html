@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>專屬遊戲總站 — Game Hub V5</title>
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <title>專屬遊戲總站 — Game Hub V6</title>
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body>
   <div class="grid-bg"><div class="grid-floor"></div></div>
@@ -16,7 +16,7 @@
   </div>
 
   <header>
-    <div class="badge">GAME HUB V4 · 雲端帳號總站</div>
+    <div class="badge">GAME HUB V6 · 雲端帳號總站</div>
     <h1>🎮 線上連線遊戲大廳</h1>
     <p>登入帳號即可跨裝置同步等級、每日任務、徽章、聊天室與好友連線</p>
   </header>
@@ -118,11 +118,22 @@
       </section>
     </main>
 
+    <!-- 📜 近期動態牆 -->
+    <section class="panel feed-panel" style="margin-top:20px;">
+      <div class="panel-header" style="margin-bottom:10px;">
+        <h3>📜 近期動態牆 (Activity Feed)</h3>
+        <span class="chat-hint">即時同步玩家里程碑</span>
+      </div>
+      <div id="activityFeed" class="feed-list">
+        <div class="empty-msg">載入動態中...</div>
+      </div>
+    </section>
+
     <section class="patch-notes">
       <h3>📢 最新更新日誌 (Patch Notes)</h3>
       <ul class="patch-list">
-        <li><b>[總站 V4]</b> 新增置頂公告列、4 款主題配色、每日任務、成就徽章牆與聊天室一鍵揪團！</li>
-        <li><b>[全遊戲連動]</b> 音遊、賽車、槍戰戰績與徽章全站同步計算。</li>
+        <li><b>[總站 V6]</b> 新增好友點擊 PK 戰績對比、週冠軍限定頭銜與即時動態牆！</li>
+        <li><b>[總站 V4-V5]</b> 置頂與自動排程公告、4 款主題配色、每日任務、成就徽章牆與聊天室一鍵揪團。</li>
       </ul>
     </section>
   </section>
@@ -255,6 +266,15 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <!-- ⚔️ 好友 PK 戰績對比彈窗 -->
+  <div id="pkModal" class="modal">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 id="pkTitle">⚔️ 戰績對比</h3>
+      <div id="pkContent" class="pk-content"></div>
+      <button id="closePkBtn" class="modal-close-btn" type="button">關閉</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
