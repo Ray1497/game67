@@ -3,220 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>專屬遊戲總站 — Game Hub</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh; background: #060913; color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 28px 18px; overflow-x: hidden; position: relative;
-    }
-    .grid-bg {
-      position: fixed; inset: 0; z-index: -2;
-      background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d16 55%, #04060c 100%);
-      overflow: hidden;
-    }
-    .grid-floor {
-      position: absolute; left: -50%; right: -50%; bottom: -35%; height: 85%;
-      background-image:
-        linear-gradient(to right, rgba(0, 255, 255, 0.22) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 46, 99, 0.22) 1px, transparent 1px);
-      background-size: 64px 64px;
-      transform: perspective(480px) rotateX(68deg);
-      animation: gridMove 3.2s linear infinite;
-      mask-image: linear-gradient(to top, rgba(0,0,0,0.95) 10%, rgba(0,0,0,0) 95%);
-      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.95) 10%, rgba(0,0,0,0) 95%);
-    }
-    @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 64px; } }
-    header { text-align: center; margin-bottom: 18px; z-index: 1; }
-    .badge {
-      display: inline-block; font-size: 12px; font-weight: bold; color: #00ffff;
-      background: rgba(0, 255, 255, 0.12); border: 1px solid rgba(0, 255, 255, 0.35);
-      padding: 4px 14px; border-radius: 999px; margin-bottom: 8px; letter-spacing: 1px;
-    }
-    header h1 { font-size: 32px; text-shadow: 0 0 18px rgba(0, 255, 255, 0.55); margin-bottom: 4px; }
-    header p { font-size: 13px; color: #94a3b8; }
-
-    .account-bar {
-      width: 100%; max-width: 780px; z-index: 2;
-      background: rgba(18, 22, 36, 0.88); backdrop-filter: blur(8px);
-      border: 1px solid rgba(0, 255, 255, 0.32); border-radius: 14px;
-      padding: 14px 18px; margin-bottom: 22px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .account-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .account-status { font-size: 13px; color: #cbd5e1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .account-status b { color: #00e676; font-size: 15px; }
-    .level-pill {
-      background: linear-gradient(90deg, #ff9f43, #ffeb3b); color: #070a14;
-      font-size: 11px; font-weight: bold; padding: 2px 9px; border-radius: 999px;
-    }
-    .title-tag {
-      background: rgba(165, 94, 234, 0.25); border: 1px solid #a55eea;
-      color: #d8b4fe; font-size: 11px; padding: 2px 8px; border-radius: 6px;
-    }
-    .acc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .acc-btn { padding: 7px 13px; border-radius: 8px; border: none; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .acc-btn.primary { background: #00d2ff; color: #070a14; }
-    .acc-btn.secondary { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.22); }
-    .acc-btn.danger { background: rgba(255, 82, 82, 0.25); color: #ff7979; border: 1px solid #ff5252; }
-    .xp-wrap { display: none; width: 100%; }
-    .xp-meta { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
-    .xp-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
-    .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00d2ff, #00e676); transition: width 0.35s ease; }
-
-    .hub-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 22px; width: 100%; max-width: 780px; z-index: 1;
-    }
-    .card {
-      position: relative; overflow: hidden;
-      background: rgba(18, 22, 36, 0.88); backdrop-filter: blur(8px);
-      border: 1px solid rgba(0, 255, 255, 0.32); border-radius: 18px;
-      padding: 26px 22px; text-align: center;
-      box-shadow: 0 0 32px rgba(0, 255, 255, 0.14);
-      display: flex; flex-direction: column; justify-content: space-between;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .card:hover { transform: translateY(-4px); box-shadow: 0 10px 36px rgba(0, 255, 255, 0.28); }
-    .card.gun { border-color: rgba(255, 82, 82, 0.4); box-shadow: 0 0 32px rgba(255, 82, 82, 0.14); }
-    .card-icon { font-size: 44px; margin-bottom: 10px; }
-    .card h2 { font-size: 23px; margin-bottom: 8px; }
-    .card.drift h2 { color: #00ffff; }
-    .card.gun h2 { color: #ff6b6b; }
-    .card p.desc { font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; }
-    .info-box {
-      padding: 11px 12px; background: rgba(9, 13, 22, 0.72); border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.08); text-align: left;
-      font-size: 12px; color: #cbd5e1; line-height: 1.65; margin-bottom: 14px;
-    }
-    .info-box b { color: #ffeb3b; }
-    .cloud-stats {
-      font-size: 12px; color: #00e676; background: rgba(0, 230, 118, 0.08);
-      border: 1px dashed rgba(0, 230, 118, 0.35); border-radius: 8px;
-      padding: 7px 10px; margin-bottom: 14px; display: none; text-align: left; line-height: 1.6;
-    }
-    .card.gun .cloud-stats { color: #fca5a5; background: rgba(255, 82, 82, 0.08); border-color: rgba(255, 82, 82, 0.35); }
-    .btn-play {
-      display: block; width: 100%; padding: 13px 16px; font-size: 16px; font-weight: bold;
-      text-decoration: none; border-radius: 11px; transition: transform 0.15s, filter 0.15s;
-    }
-    .card.drift .btn-play { background: linear-gradient(90deg, #00d2ff, #00e676); color: #070a14; }
-    .card.gun .btn-play { background: linear-gradient(90deg, #ff5252, #ff9f43); color: #070a14; }
-    .btn-play:hover { transform: translateY(-2px); filter: brightness(1.08); }
-    .btn-copy {
-      margin-top: 10px; width: 100%; padding: 9px 14px;
-      background: rgba(255, 255, 255, 0.07); color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9px;
-      font-size: 13px; font-weight: bold; cursor: pointer;
-    }
-    .url-text { margin-top: 10px; font-size: 11px; color: #64748b; word-break: break-all; }
-
-    /* ===== 雙向好友系統 ===== */
-    .friends-panel {
-      display: none; width: 100%; max-width: 780px; margin-top: 22px; z-index: 1;
-      background: rgba(15, 20, 34, 0.88); backdrop-filter: blur(8px);
-      border: 1px solid rgba(0, 255, 255, 0.35); border-radius: 14px;
-      padding: 18px 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-    .friends-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .friends-header h3 { color: #00ffff; font-size: 16px; }
-    .friend-add-box { display: flex; gap: 8px; }
-    .friend-add-box input {
-      padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(0,0,0,0.45); color: #fff; font-size: 13px; width: 165px;
-    }
-    .friend-add-box button {
-      padding: 7px 14px; border-radius: 8px; border: none;
-      background: #00d2ff; color: #070a14; font-weight: bold; font-size: 13px; cursor: pointer;
-    }
-    #friendMsg { font-size: 12px; margin-bottom: 10px; min-height: 16px; color: #ffeb3b; }
-    .req-box {
-      display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px;
-      background: rgba(255, 235, 59, 0.08); border: 1px solid rgba(255, 235, 59, 0.35);
-    }
-    .req-box h4 { font-size: 13px; color: #ffeb3b; margin-bottom: 8px; }
-    .req-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13px;
-    }
-    .req-item:last-child { border-bottom: none; }
-    .req-btns { display: flex; gap: 6px; }
-    .req-btns button { padding: 4px 10px; border-radius: 6px; border: none; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .btn-accept { background: #00e676; color: #070a14; }
-    .btn-reject { background: rgba(255, 82, 82, 0.25); color: #ff7979; border: 1px solid #ff5252 !important; }
-    .friend-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
-    .friend-card {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start;
-    }
-    .friend-name { font-weight: bold; font-size: 14px; color: #fff; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .status-dot.online { background: #00e676; box-shadow: 0 0 6px #00e676; }
-    .status-dot.offline { background: #64748b; }
-    .friend-meta { font-size: 11px; color: #cbd5e1; margin-top: 5px; line-height: 1.55; }
-    .friend-remove-btn { background: transparent; border: none; color: #ff5252; font-size: 14px; cursor: pointer; padding: 2px 6px; }
-
-    /* 即時邀請彈窗 */
-    #inviteToastBox {
-      position: fixed; bottom: 20px; right: 20px; z-index: 99;
-      display: flex; flex-direction: column; gap: 10px; max-width: 300px;
-    }
-    .inv-card {
-      background: rgba(15, 23, 42, 0.96); border: 1px solid #00ffff;
-      border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0, 255, 255, 0.25);
-      font-size: 13px; line-height: 1.5;
-    }
-    .inv-card b { color: #ffeb3b; }
-    .inv-actions { display: flex; gap: 8px; margin-top: 10px; }
-    .inv-actions a, .inv-actions button {
-      flex: 1; text-align: center; padding: 7px 10px; border-radius: 8px;
-      font-size: 12px; font-weight: bold; text-decoration: none; cursor: pointer; border: none;
-    }
-    .inv-join { background: #00e676; color: #070a14; }
-    .inv-dismiss { background: rgba(255,255,255,0.1); color: #cbd5e1; }
-
-    .patch-notes {
-      width: 100%; max-width: 780px; margin-top: 22px; z-index: 1;
-      background: rgba(15, 20, 34, 0.85); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px; padding: 14px 18px;
-    }
-    .patch-notes h3 { font-size: 14px; color: #ffeb3b; margin-bottom: 8px; }
-    .patch-list { list-style: none; font-size: 12px; color: #cbd5e1; line-height: 1.75; }
-    .patch-list b { color: #00ffff; margin-right: 6px; }
-
-    #authModal {
-      display: none; position: fixed; inset: 0; z-index: 50;
-      background: rgba(0, 0, 0, 0.78); align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-box {
-      width: 100%; max-width: 340px; background: #141826;
-      border: 1px solid rgba(0, 255, 255, 0.4); border-radius: 16px; padding: 24px 20px; text-align: center;
-    }
-    .modal-box h3 { color: #00ffff; margin-bottom: 14px; font-size: 20px; }
-    .modal-box input {
-      width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.18); background: #1e293b; color: #fff; font-size: 14px;
-    }
-    .modal-msg { font-size: 12px; color: #ffeb3b; min-height: 18px; margin: 6px 0; }
-    .modal-actions { display: flex; gap: 8px; margin-top: 10px; }
-    .modal-actions button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
-  </style>
+  <title>專屬遊戲總站 — Game Hub V3</title>
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <div class="grid-bg"><div class="grid-floor"></div></div>
+
   <header>
-    <div class="badge">GAME HUB · 雲端帳號總站</div>
+    <div class="badge">GAME HUB V3 · 雲端帳號總站</div>
     <h1>🎮 線上連線遊戲大廳</h1>
-    <p>登入帳號即可跨裝置同步等級、好友系統與即時房間邀請</p>
+    <p>登入帳號即可跨裝置同步等級、排行榜、聊天室與好友連線</p>
   </header>
 
+  <!-- 帳號列 -->
   <div class="account-bar">
     <div class="account-top">
-      <div class="account-status" id="accountStatus"><span>👤 尚未登入（使用本機訪客模式）</span></div>
+      <div class="account-status" id="accountStatus">
+        <span>👤 尚未登入（使用本機訪客模式）</span>
+      </div>
       <div class="acc-btns">
-        <button class="acc-btn secondary" id="copyProfileBtn" type="button" style="display:none;">📋 複製名片</button>
+        <button class="acc-btn bell" id="bellBtn" type="button" style="display:none;">
+          🔔 通知 <span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+        </button>
+        <button class="acc-btn checkin" id="checkinBtn" type="button" style="display:none;">📅 簽到</button>
+        <button class="acc-btn secondary" id="profileBtn" type="button" style="display:none;">🎨 名片設定</button>
         <button class="acc-btn primary" id="openAuthBtn" type="button">登入 / 註冊帳號</button>
         <button class="acc-btn danger" id="logoutBtn" type="button" style="display:none;">登出</button>
       </div>
@@ -228,95 +38,170 @@
       </div>
       <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
     </div>
+    <div class="bio-bar" id="bioBar" style="display:none;"></div>
   </div>
 
-  <main class="hub-grid">
-    <section class="card rhythm" style="border-color: rgba(255,46,99,0.45);">
-      <div>
-        <div class="card-icon">🎵</div>
-        <h2 style="color:#ff6b9d;">霓虹節拍 SEKAI</h2>
-        <p class="desc">世界計畫風格四軌節奏遊戲，<br>內建合成器音軌與好友即時 PK。</p>
-        <div class="cloud-stats" id="rhythmCloudStats"></div>
-        <div class="info-box">
-          <b>操作：</b>D / F / J / K 或手機點擊四軌<br>
-          <b>音符：</b>藍鍵點擊、黃鍵重音、綠條長按<br>
-          <b>連線：</b>開房後可一鍵邀請線上好友 PK
-        </div>
-      </div>
-      <div>
-        <a class="btn-play" id="rhythmLink" href="https://ray1497.github.io/music_game/" style="background:linear-gradient(90deg,#00d2ff,#ff2e63); color:#fff;">🎵 立即進入音遊</a>
-        <button class="btn-copy" type="button" data-url="https://ray1497.github.io/music_game/">📋 複製音遊網址</button>
-        <div class="url-text">https://ray1497.github.io/music_game/</div>
-      </div>
-    </section>
-    <section class="card drift">
-      <div>
-        <div class="card-icon">🏎</div>
-        <h2>霓虹極速漂移 3D</h2>
-        <p class="desc">6 款專屬超跑、3 大賽道、甩尾變色集氣、<br>動態速度線、幽靈車計時賽與好友連線。</p>
-        <div class="cloud-stats" id="driftCloudStats"></div>
-        <div class="info-box">
-          <b>操作：</b>W/↑ 油門、S/↓ 煞車、A/D 轉向<br>
-          <b>技巧：</b>Shift 甩尾集氣彈射、Space 氮氣<br>
-          <b>視角：</b>C 第一人稱、B 往後看
-        </div>
-      </div>
-      <div>
-        <a class="btn-play" id="driftLink" href="https://ray1497.github.io/Drift/">🏁 立即進入賽車</a>
-        <button class="btn-copy" type="button" data-url="https://ray1497.github.io/Drift/">📋 複製賽車遊戲網址</button>
-        <div class="url-text">https://ray1497.github.io/Drift/</div>
-      </div>
-    </section>
+  <!-- 分頁導覽 -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="hubTab" type="button">🎮 遊戲大廳</button>
+    <button class="tab-btn" data-tab="rankTab" type="button">🏆 排行榜</button>
+    <button class="tab-btn" data-tab="socialTab" type="button">👥 好友系統</button>
+    <button class="tab-btn" data-tab="chatTab" type="button">💬 聊天室</button>
+  </nav>
 
-    <section class="card gun">
-      <div>
-        <div class="card-icon">🔫</div>
-        <h2>多人槍戰對決</h2>
-        <p class="desc">快節奏線上射擊對戰，揪朋友開房連線，<br>比拼反應速度與準度。</p>
-        <div class="cloud-stats" id="gunCloudStats"></div>
-        <div class="info-box">
-          <b>特色：</b>即開即戰、支援電腦與好友連線<br>
-          <b>玩法：</b>開房後可一鍵邀請線上好友加入<br>
-          <b>分享：</b>複製網址即可邀請好友一起玩
+  <!-- 分頁 1：遊戲大廳 -->
+  <section id="hubTab" class="tab-page active">
+    <main class="hub-grid">
+      <section class="card rhythm">
+        <div>
+          <div class="card-icon">🎵</div>
+          <h2>霓虹節拍 SEKAI</h2>
+          <p class="desc">世界計畫風格四軌節奏遊戲，<br>內建合成器音軌與好友即時 PK。</p>
+          <div class="cloud-stats" id="rhythmCloudStats"></div>
+          <div class="info-box">
+            <b>操作：</b>D / F / J / K 或手機點擊四軌<br>
+            <b>音符：</b>藍鍵點擊、黃鍵重音、綠條長按<br>
+            <b>連線：</b>開房後可一鍵邀請線上好友 PK
+          </div>
+        </div>
+        <div>
+          <a class="btn-play" id="rhythmLink" href="https://ray1497.github.io/music_game/">🎵 立即進入音遊</a>
+          <button class="btn-copy" type="button" data-url="https://ray1497.github.io/music_game/">📋 複製音遊網址</button>
+          <div class="url-text">https://ray1497.github.io/music_game/</div>
+        </div>
+      </section>
+
+      <section class="card drift">
+        <div>
+          <div class="card-icon">🏎</div>
+          <h2>霓虹極速漂移 3D</h2>
+          <p class="desc">6 款專屬超跑、3 大賽道、甩尾變色集氣、<br>動態速度線、幽靈車計時賽與好友連線。</p>
+          <div class="cloud-stats" id="driftCloudStats"></div>
+          <div class="info-box">
+            <b>操作：</b>W/↑ 油門、S/↓ 煞車、A/D 轉向<br>
+            <b>技巧：</b>Shift 甩尾集氣彈射、Space 氮氣<br>
+            <b>視角：</b>C 第一人稱、B 往後看
+          </div>
+        </div>
+        <div>
+          <a class="btn-play" id="driftLink" href="https://ray1497.github.io/Drift/">🏁 立即進入賽車</a>
+          <button class="btn-copy" type="button" data-url="https://ray1497.github.io/Drift/">📋 複製賽車遊戲網址</button>
+          <div class="url-text">https://ray1497.github.io/Drift/</div>
+        </div>
+      </section>
+
+      <section class="card gun">
+        <div>
+          <div class="card-icon">🔫</div>
+          <h2>多人槍戰對決</h2>
+          <p class="desc">快節奏線上射擊對戰，揪朋友開房連線，<br>比拼反應速度與準度。</p>
+          <div class="cloud-stats" id="gunCloudStats"></div>
+          <div class="info-box">
+            <b>特色：</b>即開即戰、支援電腦與好友連線<br>
+            <b>玩法：</b>開房後可一鍵邀請線上好友加入<br>
+            <b>分享：</b>複製網址即可邀請好友一起玩
+          </div>
+        </div>
+        <div>
+          <a class="btn-play" id="gunLink" href="https://ray1497.github.io/gun-game/">🎯 立即進入槍戰</a>
+          <button class="btn-copy" type="button" data-url="https://ray1497.github.io/gun-game/">📋 複製槍戰遊戲網址</button>
+          <div class="url-text">https://ray1497.github.io/gun-game/</div>
+        </div>
+      </section>
+    </main>
+
+    <section class="patch-notes">
+      <h3>📢 最新更新日誌 (Patch Notes)</h3>
+      <ul class="patch-list">
+        <li><b>[總站 V3]</b> 全面模組化拆分，新增排行榜、每日簽到、自訂頭像簽名、通知中心與世界聊天室。</li>
+        <li><b>[全遊戲連動]</b> 音遊遊玩場次與 FC 現已納入總等級計算。</li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- 分頁 2：排行榜 -->
+  <section id="rankTab" class="tab-page">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🏆 全站綜合排行榜 (Top 10)</h3>
+        <div class="rank-filters">
+          <button class="rank-filter active" data-sort="totalXp" type="button">總等級</button>
+          <button class="rank-filter" data-sort="rhythm" type="button">音遊 FC</button>
+          <button class="rank-filter" data-sort="drift" type="button">賽車成就</button>
+          <button class="rank-filter" data-sort="gun" type="button">槍戰擊殺</button>
         </div>
       </div>
-      <div>
-        <a class="btn-play" id="gunLink" href="https://ray1497.github.io/gun-game/">🎯 立即進入槍戰</a>
-        <button class="btn-copy" type="button" data-url="https://ray1497.github.io/gun-game/">📋 複製槍戰遊戲網址</button>
-        <div class="url-text">https://ray1497.github.io/gun-game/</div>
-      </div>
-    </section>
-  </main>
-
-  <section class="friends-panel" id="friendsPanel">
-    <div class="friends-header">
-      <h3>👥 我的好友系統</h3>
-      <div class="friend-add-box">
-        <input id="addFriendInput" type="text" placeholder="輸入帳號發送申請..." maxlength="14" />
-        <button id="addFriendBtn" type="button">＋ 申請好友</button>
-      </div>
-    </div>
-    <div id="friendMsg"></div>
-    <div class="req-box" id="reqBox">
-      <h4>📩 待處理的好友申請</h4>
-      <div id="reqList"></div>
-    </div>
-    <div class="friend-list" id="friendList">
-      <div style="color:#94a3b8; font-size:13px;">載入中...</div>
+      <div id="rankList" class="rank-list"><div class="empty-msg">載入排行榜中...</div></div>
     </div>
   </section>
 
-  <section class="patch-notes">
-    <h3>📢 最新更新日誌 (Patch Notes)</h3>
-    <ul class="patch-list">
-      <li><b>[總站 V2]</b> 升級雙向好友申請／接受／拒絕系統，並支援即時房間邀請彈窗跳轉。</li>
-      <li><b>[槍戰/賽車連動]</b> 開房後可一鍵邀請線上好友，對方點擊即可帶入房號自動連線。</li>
-    </ul>
+  <!-- 分頁 3：好友系統 -->
+  <section id="socialTab" class="tab-page">
+    <div class="panel" id="friendsPanel">
+      <div class="panel-header">
+        <h3>👥 我的好友系統</h3>
+        <div class="friend-add-box">
+          <input id="addFriendInput" type="text" placeholder="輸入帳號發送申請..." maxlength="14" />
+          <button id="addFriendBtn" type="button">＋ 申請好友</button>
+        </div>
+      </div>
+      <div id="friendMsg"></div>
+      <div class="req-box" id="reqBox">
+        <h4>📩 待處理的好友申請</h4>
+        <div id="reqList"></div>
+      </div>
+      <div class="friend-list" id="friendList">
+        <div class="empty-msg">請先登入總站帳號以查看好友列表。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分頁 4：聊天室 -->
+  <section id="chatTab" class="tab-page">
+    <div class="panel chat-panel">
+      <div class="panel-header">
+        <h3>💬 世界頻道聊天室</h3>
+        <span class="chat-hint">所有在線玩家即時同步</span>
+      </div>
+      <div id="chatMessages" class="chat-messages">
+        <div class="empty-msg">載入對話紀錄中...</div>
+      </div>
+      <div class="chat-input-bar">
+        <input id="chatInput" type="text" placeholder="輸入訊息（最多 120 字）..." maxlength="120" />
+        <button id="chatSendBtn" type="button">發送</button>
+      </div>
+      <div id="chatMsgTip" class="chat-tip"></div>
+    </div>
   </section>
 
   <div id="inviteToastBox"></div>
 
-  <div id="authModal">
+  <!-- 通知中心彈窗 -->
+  <div id="bellModal" class="modal">
+    <div class="modal-box" style="max-width:380px;">
+      <h3>🔔 通知中心</h3>
+      <div id="bellContent" class="bell-content"></div>
+      <button id="closeBellBtn" class="modal-close-btn" type="button">關閉</button>
+    </div>
+  </div>
+
+  <!-- 個人名片設定彈窗 -->
+  <div id="profileModal" class="modal">
+    <div class="modal-box" style="max-width:360px;">
+      <h3>🎨 編輯個人名片</h3>
+      <div class="avatar-picker" id="avatarPicker"></div>
+      <input id="bioInput" type="text" placeholder="輸入個性簽名（最多 36 字）" maxlength="36" />
+      <div class="modal-msg" id="profileMsg"></div>
+      <div class="modal-actions">
+        <button id="saveProfileBtn" type="button" style="background:#00e676; color:#070a14;">儲存設定</button>
+        <button id="copyProfileBtn" type="button" style="background:#00d2ff; color:#070a14;">📋 複製名片</button>
+      </div>
+      <button id="closeProfileBtn" class="modal-close-btn" type="button">取消</button>
+    </div>
+  </div>
+
+  <!-- 登入 / 註冊彈窗 -->
+  <div id="authModal" class="modal">
     <div class="modal-box">
       <h3>👤 雲端遊戲帳號</h3>
       <input id="authUser" placeholder="輸入帳號 (英文/數字, 3-14碼)" maxlength="14" />
@@ -326,343 +211,10 @@
         <button id="loginSubmitBtn" type="button" style="background:#00d2ff; color:#070a14;">登入</button>
         <button id="registerSubmitBtn" type="button" style="background:#00e676; color:#070a14;">註冊新帳號</button>
       </div>
-      <button id="closeAuthBtn" type="button" style="margin-top:10px; background:transparent; color:#94a3b8; border:none; cursor:pointer; font-size:13px;">取消</button>
+      <button id="closeAuthBtn" class="modal-close-btn" type="button">取消</button>
     </div>
   </div>
 
-  <script>
-    // 如果偵測到總站被包在 iframe 裡面，自動嘗試跳出或導向 redirect.html
-    try {
-      if (window.self !== window.top) {
-        window.top.location.href = window.location.href;
-      }
-    } catch (e) {
-      // 如果被沙盒擋住不讓跳出，就導向你的安全引導頁
-      window.location.href = 'https://ray1497.github.io/music_game/redirect.html';
-    }
-    const RHYTHM_BASE = 'https://ray1497.github.io/music_game/';
-    const FIREBASE_URL = 'https://gun-game-ff6a6-default-rtdb.firebaseio.com';
-    const DRIFT_BASE = 'https://ray1497.github.io/Drift/';
-    const GUN_BASE = 'https://ray1497.github.io/gun-game/';
-
-    async function hashPass(str) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gamehub_' + str));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    function cleanUser(u) { return (u || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, ''); }
-    function getTitleByLevel(lv) {
-      if (lv >= 20) return '傳奇大師';
-      if (lv >= 10) return '全能王牌';
-      if (lv >= 5) return '霓虹老手';
-      return '初出茅廬';
-    }
-    function calcUserLevel(data) {
-      const d = data?.drift || {}, g = data?.gun || {};
-      const totalXp = Number(data?.xp || 0)
-        + (d.achievements ? Object.keys(d.achievements).length * 40 : 0)
-        + (Number(g.kills || 0) * 5) + (Number(g.wins || 0) * 30);
-      return { lv: Math.floor(totalXp / 100) + 1, curXp: totalXp % 100, totalXp };
-    }
-    function formatLastSeen(ts) {
-      if (!ts) return '尚未上線紀錄';
-      const diffSec = Math.floor((Date.now() - ts) / 1000);
-      if (diffSec < 120) return '目前在線';
-      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分鐘前`;
-      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小時前`;
-      return `${Math.floor(diffSec / 86400)} 天前`;
-    }
-
-    let currentUser = localStorage.getItem('hub_user') || '';
-    let lastCloudData = null;
-
-    const friendsPanel = document.getElementById('friendsPanel');
-    const friendListEl = document.getElementById('friendList');
-    const friendMsgEl = document.getElementById('friendMsg');
-    const reqBoxEl = document.getElementById('reqBox');
-    const reqListEl = document.getElementById('reqList');
-    const inviteToastBox = document.getElementById('inviteToastBox');
-
-    function showFriendMsg(text, color = '#ffeb3b') {
-      friendMsgEl.textContent = text;
-      friendMsgEl.style.color = color;
-    }
-
-    async function pingOnlineStatus() {
-      if (!currentUser) return;
-      try {
-        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/lastSeen.json`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now())
-        });
-      } catch {}
-    }
-
-    async function loadFriendRequests() {
-      if (!currentUser) return;
-      try {
-        const res = await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friendRequests.json`);
-        const reqs = await res.json();
-        const names = reqs ? Object.keys(reqs) : [];
-        if (names.length === 0) { reqBoxEl.style.display = 'none'; return; }
-        reqBoxEl.style.display = 'block';
-        reqListEl.innerHTML = names.map(name => `
-          <div class="req-item">
-            <span>👤 <b>${name}</b> 想要加你為好友</span>
-            <div class="req-btns">
-              <button class="btn-accept" onclick="acceptFriend('${name}')">接受</button>
-              <button class="btn-reject" onclick="rejectFriend('${name}')">拒絕</button>
-            </div>
-          </div>
-        `).join('');
-      } catch {}
-    }
-
-    window.acceptFriend = async function(from) {
-      if (!currentUser) return;
-      try {
-        await Promise.all([
-          fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends/${from}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true' }),
-          fetch(`${FIREBASE_URL}/hub_users/${from}/friends/${currentUser}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true' }),
-          fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friendRequests/${from}.json`, { method: 'DELETE' })
-        ]);
-        showFriendMsg(`已和「${from}」成為好友！`, '#00e676');
-        loadFriendRequests(); loadFriendsList();
-      } catch { showFriendMsg('操作失敗，請稍後再試', '#ff5252'); }
-    };
-
-    window.rejectFriend = async function(from) {
-      if (!currentUser) return;
-      try {
-        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friendRequests/${from}.json`, { method: 'DELETE' });
-        showFriendMsg(`已拒絕「${from}」的好友申請`, '#94a3b8');
-        loadFriendRequests();
-      } catch {}
-    };
-
-    async function loadFriendsList() {
-      if (!currentUser) { friendsPanel.style.display = 'none'; return; }
-      friendsPanel.style.display = 'block';
-      try {
-        const res = await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends.json`);
-        const friendsObj = await res.json();
-        const friendNames = friendsObj ? Object.keys(friendsObj) : [];
-        if (friendNames.length === 0) {
-          friendListEl.innerHTML = '<div style="color:#94a3b8; font-size:13px;">目前還沒有好友，在上方輸入帳號發送申請吧！</div>';
-          return;
-        }
-        const profiles = await Promise.all(friendNames.map(async name => {
-          try {
-            const uRes = await fetch(`${FIREBASE_URL}/hub_users/${name}.json`);
-            return { name, data: (await uRes.json()) || {} };
-          } catch { return { name, data: {} }; }
-        }));
-        profiles.sort((a, b) => {
-          const aOn = a.data.lastSeen && (Date.now() - a.data.lastSeen < 120000) ? 1 : 0;
-          const bOn = b.data.lastSeen && (Date.now() - b.data.lastSeen < 120000) ? 1 : 0;
-          return (bOn - aOn) || (calcUserLevel(b.data).lv - calcUserLevel(a.data).lv);
-        });
-        friendListEl.innerHTML = profiles.map(({ name, data }) => {
-          const { lv } = calcUserLevel(data);
-          const g = data.gun || { kills: 0, wins: 0 };
-          const isOnline = data.lastSeen && (Date.now() - data.lastSeen < 120000);
-          return `
-            <div class="friend-card">
-              <div>
-                <div class="friend-name">
-                  <span class="status-dot ${isOnline ? 'online' : 'offline'}"></span>
-                  ${name} <span style="font-size:11px; color:#00e676;">Lv.${lv}</span>
-                </div>
-                <div class="friend-meta">
-                  ${isOnline ? '<span style="color:#00e676;">● 線上</span>' : formatLastSeen(data.lastSeen)}<br>
-                  💀 擊殺 ${g.kills || 0} ｜ 🏆 勝場 ${g.wins || 0}
-                </div>
-              </div>
-              <button class="friend-remove-btn" title="移除好友" onclick="removeFriend('${name}')">✕</button>
-            </div>
-          `;
-        }).join('');
-      } catch {
-        friendListEl.innerHTML = '<div style="color:#ff5252; font-size:13px;">讀取好友列表失敗。</div>';
-      }
-    }
-
-    async function sendFriendRequest() {
-      if (!currentUser) { showFriendMsg('請先登入總站帳號！', '#ff5252'); return; }
-      const target = cleanUser(document.getElementById('addFriendInput').value);
-      if (!target) { showFriendMsg('請輸入有效的帳號', '#ff5252'); return; }
-      if (target === currentUser) { showFriendMsg('不能加自己為好友啦 😄', '#ffeb3b'); return; }
-      showFriendMsg('搜尋帳號中...', '#00d2ff');
-      try {
-        const targetData = await (await fetch(`${FIREBASE_URL}/hub_users/${target}.json`)).json();
-        if (!targetData) { showFriendMsg(`找不到帳號「${target}」`, '#ff5252'); return; }
-        if (targetData.friends && targetData.friends[currentUser]) {
-          showFriendMsg(`你和「${target}」已經是好友了！`, '#00e676'); return;
-        }
-        await fetch(`${FIREBASE_URL}/hub_users/${target}/friendRequests/${currentUser}.json`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ at: Date.now() })
-        });
-        document.getElementById('addFriendInput').value = '';
-        showFriendMsg(`已向「${target}」發送好友申請！`, '#00e676');
-      } catch { showFriendMsg('發送失敗，請檢查網路。', '#ff5252'); }
-    }
-
-    window.removeFriend = async function(target) {
-      if (!currentUser) return;
-      try {
-        await Promise.all([
-          fetch(`${FIREBASE_URL}/hub_users/${currentUser}/friends/${target}.json`, { method: 'DELETE' }),
-          fetch(`${FIREBASE_URL}/hub_users/${target}/friends/${currentUser}.json`, { method: 'DELETE' })
-        ]);
-        showFriendMsg(`已移除好友「${target}」`, '#94a3b8');
-        loadFriendsList();
-      } catch {}
-    };
-
-    document.getElementById('addFriendBtn').addEventListener('click', sendFriendRequest);
-    document.getElementById('addFriendInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendFriendRequest(); });
-
-    async function pollInvites() {
-      if (!currentUser) { inviteToastBox.innerHTML = ''; return; }
-      try {
-        const res = await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/invites.json`);
-        const invites = await res.json();
-        if (!invites) { inviteToastBox.innerHTML = ''; return; }
-        const now = Date.now();
-        const valid = Object.entries(invites).filter(([id, inv]) => inv && (now - (inv.at || 0) < 120000));
-        inviteToastBox.innerHTML = valid.map(([id, inv]) => {
-          const isGun = inv.game === 'gun';
-          const isDrift = inv.game === 'drift';
-          const base = isGun ? GUN_BASE : (isDrift ? DRIFT_BASE : RHYTHM_BASE);
-          const gName = isGun ? '多人槍戰' : (isDrift ? '霓虹漂移賽車' : '霓虹節拍 SEKAI');
-          const url = base + `?user=${encodeURIComponent(currentUser)}&room=${encodeURIComponent(inv.room)}`;
-          return `
-            <div class="inv-card">
-              <div>🎮 好友 <b>${inv.from}</b> 邀請你加入<br><b>${gName}</b> 房間 <b>#${inv.room}</b></div>
-              <div class="inv-actions">
-                <a class="inv-join" href="${url}" onclick="dismissInvite('${id}')">接受並加入</a>
-                <button class="inv-dismiss" onclick="dismissInvite('${id}')">忽略</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } catch {}
-    }
-
-    window.dismissInvite = async function(id) {
-      if (!currentUser) return;
-      try {
-        await fetch(`${FIREBASE_URL}/hub_users/${currentUser}/invites/${id}.json`, { method: 'DELETE' });
-        pollInvites();
-      } catch {}
-    };
-
-    function updateLinksAndUI(cloudData = null) {
-      lastCloudData = cloudData;
-      const statusEl = document.getElementById('accountStatus');
-      const openBtn = document.getElementById('openAuthBtn');
-      const logoutBtn = document.getElementById('logoutBtn');
-      const copyProfileBtn = document.getElementById('copyProfileBtn');
-      const xpWrap = document.getElementById('xpWrap');
-      const driftLink = document.getElementById('driftLink');
-      const gunLink = document.getElementById('gunLink');
-      const driftStats = document.getElementById('driftCloudStats');
-      const gunStats = document.getElementById('gunCloudStats');
-      const rhythmLink = document.getElementById('rhythmLink');
-      const rhythmStats = document.getElementById('rhythmCloudStats');
-      const r = cloudData?.rhythm || {};
-      if (rhythmLink) rhythmLink.href = `${RHYTHM_BASE}?user=${encodeURIComponent(currentUser)}`;
-      if (rhythmStats) {
-      rhythmStats.style.display = 'block';
-      rhythmStats.innerHTML = `☁ <b>音遊雲端戰績</b><br>🎵 遊玩場次：${r.plays || 0} ｜ ✨ FC：${r.fcCount || 0}`;
-    }
-
-      if (currentUser) {
-        const d = cloudData?.drift || {}, g = cloudData?.gun || {};
-        const { lv, curXp, totalXp } = calcUserLevel(cloudData);
-        const title = getTitleByLevel(lv);
-        statusEl.innerHTML = `<span>🟢 <b>${currentUser}</b></span><span class="level-pill">Lv.${lv}</span><span class="title-tag">${title}</span>`;
-        openBtn.style.display = 'none'; logoutBtn.style.display = 'inline-block';
-        copyProfileBtn.style.display = 'inline-block'; xpWrap.style.display = 'block';
-        document.getElementById('xpText').textContent = `Lv.${lv} · ${curXp} / 100 XP`;
-        document.getElementById('xpTotalText').textContent = `總經驗值：${totalXp} XP`;
-        document.getElementById('xpFill').style.width = `${curXp}%`;
-        driftLink.href = `${DRIFT_BASE}?user=${encodeURIComponent(currentUser)}`;
-        gunLink.href = `${GUN_BASE}?user=${encodeURIComponent(currentUser)}`;
-        const achCount = d.achievements ? Object.keys(d.achievements).length : 0;
-        const bestMap = d.bestTimes ? Object.entries(d.bestTimes).map(([k, v]) => `${k}: ${Number(v).toFixed(1)}s`).join(' / ') : '尚無紀錄';
-        driftStats.style.display = 'block';
-        driftStats.innerHTML = `☁ <b>賽車雲端戰績</b><br>🎖 已解鎖成就：${achCount} 個<br>⏱ 最佳紀錄：${bestMap}`;
-        gunStats.style.display = 'block';
-        gunStats.innerHTML = `☁ <b>槍戰雲端戰績</b><br>💀 累計擊殺：${g.kills || 0} ｜ 🏆 勝場：${g.wins || 0}<br>🎮 總場次：${g.matches || 0}`;
-        pingOnlineStatus(); loadFriendRequests(); loadFriendsList(); pollInvites();
-      } else {
-        statusEl.innerHTML = `<span>👤 尚未登入（使用本機訪客模式）</span>`;
-        openBtn.style.display = 'inline-block'; logoutBtn.style.display = 'none';
-        copyProfileBtn.style.display = 'none'; xpWrap.style.display = 'none';
-        driftLink.href = DRIFT_BASE; gunLink.href = GUN_BASE;
-        driftStats.style.display = 'none'; gunStats.style.display = 'none';
-        friendsPanel.style.display = 'none'; inviteToastBox.innerHTML = '';
-      }
-    }
-
-    async function loadUserCloud(user) {
-      try { updateLinksAndUI(await (await fetch(`${FIREBASE_URL}/hub_users/${user}.json`)).json()); }
-      catch { updateLinksAndUI(null); }
-    }
-
-    function copyTextSafe(text, btn, okLabel) {
-      const origin = btn.textContent;
-      const done = () => { btn.textContent = okLabel; setTimeout(() => { btn.textContent = origin; }, 1800); };
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(() => prompt('請手動複製：', text));
-      else prompt('請手動複製：', text);
-    }
-
-    document.getElementById('copyProfileBtn').addEventListener('click', function () {
-      const d = lastCloudData?.drift || {}, g = lastCloudData?.gun || {};
-      const ach = d.achievements ? Object.keys(d.achievements).length : 0;
-      const text = `【Game Hub 玩家名片】\n帳號：${currentUser}\n${document.getElementById('xpText').textContent}\n🏎 賽車成就：${ach} 個\n🔫 槍戰擊殺：${g.kills || 0}｜勝場：${g.wins || 0}\n來一起玩：${window.location.href}`;
-      copyTextSafe(text, this, '✅ 名片已複製！');
-    });
-
-    const authModal = document.getElementById('authModal'), authMsg = document.getElementById('authMsg');
-    document.getElementById('openAuthBtn').addEventListener('click', () => { authMsg.textContent = ''; authModal.style.display = 'flex'; });
-    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.style.display = 'none');
-
-    document.getElementById('registerSubmitBtn').addEventListener('click', async () => {
-      const u = cleanUser(document.getElementById('authUser').value), p = document.getElementById('authPass').value;
-      if (u.length < 3) { authMsg.textContent = '帳號需為 3 碼以上英數字'; return; }
-      if (p.length < 4) { authMsg.textContent = '密碼需至少 4 碼'; return; }
-      authMsg.textContent = '註冊中...';
-      try {
-        if (await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json()) { authMsg.textContent = '此帳號已被註冊！'; return; }
-        const initData = { passHash: await hashPass(p), xp: 0, createdAt: Date.now(), lastSeen: Date.now(), drift: { achievements: {}, bestTimes: {} }, gun: { kills: 0, wins: 0, matches: 0 }, friends: {} };
-        await fetch(`${FIREBASE_URL}/hub_users/${u}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(initData) });
-        currentUser = u; localStorage.setItem('hub_user', u); authModal.style.display = 'none'; updateLinksAndUI(initData);
-      } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
-    });
-
-    document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
-      const u = cleanUser(document.getElementById('authUser').value), p = document.getElementById('authPass').value;
-      if (!u || !p) { authMsg.textContent = '請輸入帳號與密碼'; return; }
-      authMsg.textContent = '驗證中...';
-      try {
-        const data = await (await fetch(`${FIREBASE_URL}/hub_users/${u}.json`)).json();
-        if (!data) { authMsg.textContent = '找不到此帳號'; return; }
-        if (data.passHash !== await hashPass(p)) { authMsg.textContent = '密碼錯誤'; return; }
-        currentUser = u; localStorage.setItem('hub_user', u); authModal.style.display = 'none'; updateLinksAndUI(data);
-      } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      currentUser = ''; localStorage.removeItem('hub_user'); updateLinksAndUI(null);
-    });
-
-    document.querySelectorAll('.btn-copy').forEach(btn => {
-      btn.addEventListener('click', () => copyTextSafe(btn.dataset.url, btn, '✅ 已複製網址！'));
-    });
-
-    if (currentUser) loadUserCloud(currentUser); else updateLinksAndUI(null);
-    setInterval(() => { if (currentUser) { pingOnlineStatus(); loadFriendRequests(); loadFriendsList(); pollInvites(); } }, 6000);
-  </script>
+  <script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
