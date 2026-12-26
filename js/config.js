@@ -3,17 +3,19 @@ export const FIREBASE_URL = 'https://gun-game-ff6a6-default-rtdb.firebaseio.com'
 export const GAME_URLS = {
   rhythm: 'https://ray1497.github.io/music_game/',
   drift: 'https://ray1497.github.io/Drift/',
-  gun: 'https://ray1497.github.io/gun-game/'
+  gun: 'https://ray1497.github.io/gun-game/',
+  volleyball: 'https://ray1497.github.io/volleyball-game/'
 };
 
 export const GAME_NAMES = {
   hub: '遊戲總站',
   rhythm: '霓虹節拍 SEKAI',
   drift: '霓虹極速漂移 3D',
-  gun: '多人槍戰對決'
+  gun: '多人槍戰對決',
+  volleyball: '3D 排球 6v6'
 };
 
-export const AVATARS = ['🎮', '🎵', '🏎', '🎯', '⚡', '👾', '🔥', '🌟', '🐱', '🦊'];
+export const AVATARS = ['🎮', '🎵', '🏎', '🎯', '🏐', '⚡', '👾', '🔥', '🌟', '🐱', '🦊'];
 
 export const THEMES = [
   { id: 'cyber', name: '賽博青紫', color: '#00ffff' },
@@ -26,7 +28,8 @@ export const BADGES = [
   { id: 'newbie', icon: '🌱', name: '初來乍到', desc: '首次登入總站', check: d => Boolean(d) },
   { id: 'streak7', icon: '🔥', name: '連簽達人', desc: '連續簽到 7 天', check: d => (d?.checkIn?.streak || 0) >= 7 },
   { id: 'social3', icon: '💬', name: '社交達人', desc: '擁有 3 位以上好友', check: d => Object.keys(d?.friends || {}).length >= 3 },
-  { id: 'allrounder', icon: '👑', name: '全能玩家', desc: '三款遊戲皆有紀錄', check: d => (d?.rhythm?.plays || 0) > 0 && (d?.gun?.matches || 0) > 0 && Object.keys(d?.drift?.achievements || {}).length > 0 }
+  { id: 'vb_win', icon: '🏐', name: '排球好手', desc: '在 3D 排球贏得 1 場勝利', check: d => (d?.volleyball?.wins || 0) >= 1 },
+  { id: 'allrounder', icon: '👑', name: '全能玩家', desc: '四款遊戲皆有紀錄', check: d => (d?.rhythm?.plays || 0) > 0 && (d?.gun?.matches || 0) > 0 && (d?.volleyball?.matches || 0) > 0 && Object.keys(d?.drift?.achievements || {}).length > 0 }
 ];
 
 export const DAILY_QUESTS = [
@@ -46,10 +49,12 @@ export function calcUserLevel(data) {
   const d = data?.drift || {};
   const g = data?.gun || {};
   const r = data?.rhythm || {};
+  const v = data?.volleyball || {};
   const totalXp = Number(data?.xp || 0)
     + (d.achievements ? Object.keys(d.achievements).length * 40 : 0)
     + (Number(g.kills || 0) * 5) + (Number(g.wins || 0) * 30)
-    + (Number(r.plays || 0) * 10) + (Number(r.fcCount || 0) * 35);
+    + (Number(r.plays || 0) * 10) + (Number(r.fcCount || 0) * 35)
+    + (Number(v.matches || 0) * 15) + (Number(v.wins || 0) * 25);
   return { lv: Math.floor(totalXp / 100) + 1, curXp: totalXp % 100, totalXp };
 }
 
