@@ -1,7 +1,7 @@
-import { GAME_URLS, GAME_NAMES, AVATARS, THEMES, BADGES, DAILY_QUESTS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=4';
-import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, pingOnline } from './api.js?v=4';
-import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=4';
-import { loadChatMessages, sendChatMessage } from './chat.js?v=4';
+import { GAME_URLS, GAME_NAMES, AVATARS, THEMES, BADGES, DAILY_QUESTS, getTitleByLevel, calcUserLevel, escapeHtml } from './config.js?v=5';
+import { safeGetStorage, safeSetStorage, safeRemoveStorage, cleanUser, hashPass, fbGet, fbPut, pingOnline } from './api.js?v=5';
+import { loadFriendRequests, loadFriendsList, sendFriendRequest, pollInvites } from './friends.js?v=5';
+import { loadChatMessages, sendChatMessage } from './chat.js?v=5';
 
 let currentUser = safeGetStorage('hub_user', '');
 let currentTheme = safeGetStorage('hub_theme', 'cyber');
@@ -23,18 +23,48 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-async function loadAnnouncement() {
+async function broadcastAutoAnnouncement(msg) {
   try {
-    const ann = await fbGet('hub_announcement');
+    await fbPut('hub_announcement', {
+      text: msg,
+      at: Date.now()
+    });
     const bar = document.getElementById('announceBar');
-    if (ann && typeof ann === 'string' && ann.trim()) {
-      document.getElementById('announceText').textContent = ann.trim();
-      bar.style.display = 'flex';
-    } else if (ann && ann.text) {
-      document.getElementById('announceText').textContent = ann.text;
+    const textEl = document.getElementById('announceText');
+    if (bar && textEl) {
+      textEl.textContent = msg;
       bar.style.display = 'flex';
     }
   } catch {}
+}
+
+async function loadAnnouncement() {
+  const bar = document.getElementById('announceBar');
+  const textEl = document.getElementById('announceText');
+
+  // 1. 優先讀取 Firebase 公告（手動純文字公告或 24 小時內的玩家動態廣播）
+  try {
+    const ann = await fbGet('hub_announcement');
+    if (ann && typeof ann === 'string' && ann.trim()) {
+      textEl.textContent = ann.trim();
+      bar.style.display = 'flex';
+      return;
+    }
+    if (ann && ann.text && (!ann.at || Date.now() - ann.at < 86400000)) {
+      textEl.textContent = ann.text;
+      bar.style.display = 'flex';
+      return;
+    }
+  } catch {}
+
+  // 2. 沒有手動或近期動態時，自動依星期顯示排程公告
+  const day = new Date().getDay(); // 0=日, 5=五, 6=六
+  if (day === 5 || day === 6 || day === 0) {
+    textEl.textContent = '🔥 週末狂歡開跑！快到聊天室揪好友 PK 音遊與槍戰！';
+  } else {
+    textEl.textContent = '💡 每天登入簽到 + 完成每日任務，輕鬆衝高等級！';
+  }
+  bar.style.display = 'flex';
 }
 
 function getQuestState() {
@@ -230,7 +260,7 @@ async function loadUserCloud(user) {
   catch { updateLinksAndUI(null); }
 }
 
-// 每日簽到
+// 每日簽到（含連簽 7 天自動廣播）
 document.getElementById('checkinBtn').addEventListener('click', async () => {
   if (!currentUser || !lastCloudData) return;
   const today = getTodayStr();
@@ -248,6 +278,9 @@ document.getElementById('checkinBtn').addEventListener('click', async () => {
   lastCloudData.xp = newXp;
   lastCloudData.checkIn = newCheckIn;
   await markQuestDone('checkin_done');
+  if (streak === 7) {
+    broadcastAutoAnnouncement(`🔥 恭喜「${currentUser}」達成連續簽到 7 天，解鎖連簽達人徽章！`);
+  }
   updateLinksAndUI(lastCloudData);
 });
 
@@ -398,7 +431,7 @@ document.querySelectorAll('.quick-btn').forEach(btn => {
   });
 });
 
-// 登入 / 註冊
+// 登入 / 註冊（含迎新自動廣播）
 const authModal = document.getElementById('authModal');
 const authMsg = document.getElementById('authMsg');
 document.getElementById('openAuthBtn').addEventListener('click', () => { authMsg.textContent = ''; authModal.style.display = 'flex'; });
@@ -422,7 +455,9 @@ document.getElementById('registerSubmitBtn').addEventListener('click', async () 
       gun: { kills: 0, wins: 0, matches: 0 }, friends: {}
     };
     await fbPut(`hub_users/${u}`, initData);
-    currentUser = u; safeSetStorage('hub_user', u); authModal.style.display = 'none'; updateLinksAndUI(initData);
+    currentUser = u; safeSetStorage('hub_user', u); authModal.style.display = 'none';
+    broadcastAutoAnnouncement(`🎉 歡迎新玩家「${u}」加入 Game Hub 大廳！`);
+    updateLinksAndUI(initData);
   } catch { authMsg.textContent = '連線失敗，請稍後再試'; }
 });
 
